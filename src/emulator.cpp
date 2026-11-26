@@ -1,0 +1,155 @@
+// emulator.cpp
+
+#include "emulator.h"
+
+#include <stdlib.h>
+
+int example_program(int argc, char** argv)
+{
+	uint8_t* memory = reinterpret_cast<uint8_t*>(malloc(TOTAL()));
+
+	cpu_init();
+	mem_init(memory);
+
+	ecpu_instr_t program[32];
+
+	for (int i = 0; i < 32; i++)
+	{
+		program[i].op1.Val = 0x00;
+		program[i].op2.Val = 0x00;
+		program[i].op3.Val = 0x00;
+	}
+
+	// LIM G0 0x20000 (address of string1)
+	program[0].opcode = LIM;
+	program[0].op1.Reg.reg_number = 0x00;
+	program[0].op1.Reg.reg_type = 0x01;
+	program[0].op2.Val = DATA();
+
+	// SYSCALL 0 (PRINT *(G0))
+	program[1].opcode = SYS;
+	program[1].op1.Val = 0x00;
+
+	// LIM L0 1
+	program[2].opcode = LIM;
+	program[2].op1.Reg.reg_number = 0x00;
+	program[2].op1.Reg.reg_type = 0x00;
+	program[2].op2.Val = 1;
+
+	// LIM L1 2
+	program[3].opcode = LIM;
+	program[3].op1.Reg.reg_number = 0x01;
+	program[3].op1.Reg.reg_type = 0x00;
+	program[3].op2.Val = 2;
+
+	// PUSH L0 (PUSH 1)
+	program[4].opcode = PSH;
+	program[4].op1.Reg.reg_number = 0x00;
+	program[4].op1.Reg.reg_type = 0x00;
+
+	// PUSH L1 (PUSH 2)
+	program[5].opcode = PSH;
+	program[5].op1.Reg.reg_number = 0x01;
+	program[5].op1.Reg.reg_type = 0x00;
+
+	//JAL sum(a, b)
+	program[6].opcode = JAL;
+	program[6].op1.Val = 20 * sizeof(ecpu_instr_t);
+
+	// LIM G0 0x2000F (Address of string2)
+	program[7].opcode = LIM;
+	program[7].op1.Reg.reg_number = 0x00;
+	program[7].op1.Reg.reg_type = 0x01;
+	program[7].op2.Val = DATA() + 19;
+
+	// SYSCALL 0 (PRINT *(G0))
+	program[8].opcode = SYS;
+	program[8].op1.Val = 0x00;
+
+	// Function sum(a, b)
+	// POP L0 (1 to L0)
+	program[20].opcode = POP;
+	program[20].op1.Reg.reg_number = 0x00;
+	program[20].op1.Reg.reg_type = 0x00;
+
+	// POP L1 (2 to L1)
+	program[21].opcode = POP;
+	program[21].op1.Reg.reg_number = 0x01;
+	program[21].op1.Reg.reg_type = 0x00;
+
+	// SUM L2 L1 L0 (L2 = L1 + L0)
+	program[22].opcode = SUM;
+	program[22].op1.Reg.reg_number = 0x02;
+	program[22].op1.Reg.reg_type = 0x00;
+	program[22].op2.Reg.reg_number = 0x01;
+	program[22].op2.Reg.reg_type = 0x00;
+	program[22].op3.Reg.reg_number = 0x00;
+	program[22].op3.Reg.reg_type = 0x00;
+
+	// LIM L3 0x30000
+	program[23].opcode = LIM;
+	program[23].op1.Reg.reg_number = 0x03;
+	program[23].op1.Reg.reg_type = 0x00;
+	program[23].op2.Val = 0x30000;
+
+	// LIM L4 0x30
+	program[24].opcode = LIM;
+	program[24].op1.Reg.reg_number = 0x04;
+	program[24].op1.Reg.reg_type = 0x00;
+	program[24].op2.Val = 0x30;
+
+	// SUM L2 L2 L4 (Sum 0x30 to sum result to obtain printable ascii character)
+	program[25].opcode = SUM;
+	program[25].op1.Reg.reg_number = 0x02;
+	program[25].op1.Reg.reg_type = 0x00;
+	program[25].op2.Reg.reg_number = 0x02;
+	program[25].op2.Reg.reg_type = 0x00;
+	program[25].op3.Reg.reg_number = 0x04;
+	program[25].op3.Reg.reg_type = 0x00;
+
+	// SLN L3 L2 (Store to mem[L3] = mem[0x30000] <- L2 (sum result ascii character '3')
+	program[26].opcode = SLN;
+	program[26].op1.Reg.reg_number = 0x03;
+	program[26].op1.Reg.reg_type = 0x00;
+	program[26].op2.Reg.reg_number = 0x02;
+	program[26].op2.Reg.reg_type = 0x00;
+
+	// LIM G0 0x30000 (address of ascii character)
+	program[27].opcode = LIM;
+	program[27].op1.Reg.reg_number = 0x00;
+	program[27].op1.Reg.reg_type = 0x01;
+	program[27].op2.Val = 0x30000;
+
+	// SYSCALL 0 (PRINT *(G0))
+	program[28].opcode = SYS;
+	program[28].op1.Val = 0x00;
+
+	// RET (return to caller)
+	program[29].opcode = RET;
+
+	emem_elf_hdr_t my_elf;
+
+	char data[64] = "Hello, world!\n1+2=\0\nProgram ended!\n\0";
+
+	my_elf.elf_size = sizeof(program) + sizeof(data);
+	my_elf.data_size = sizeof(data);
+	my_elf.stack_size = 64;
+	my_elf.data = reinterpret_cast<uint8_t*>(data);
+	my_elf.text = reinterpret_cast<uint8_t*>(program);
+
+	emem_prog_err_t error = mem_program(&my_elf);
+
+	if (error == EMEM_PROG_NO_ERROR)
+	{
+		for (int i = 0; i < 20; i++)
+		{
+			fetch();
+			decode();
+			execute();
+		}
+
+		return 0;
+	}
+
+	return 1;
+}

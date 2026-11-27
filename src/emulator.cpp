@@ -105,11 +105,183 @@ emem_prog_err_t Emulator::LoadElf()
 	return example_program();
 }
 
+uint32_t Emulator::CpuPC()
+{
+	ecpu_reg_file_t reg;
+	cpu_read_reg_file(&reg);
+
+	return reg.pc;
+}
+
+uint32_t Emulator::CpuRA()
+{
+	ecpu_reg_file_t reg;
+	cpu_read_reg_file(&reg);
+
+	return reg.ra;
+}
+
+uint32_t Emulator::CpuSP()
+{
+	ecpu_reg_file_t reg;
+	cpu_read_reg_file(&reg);
+
+	return reg.sp;
+}
+
+uint32_t Emulator::CpuErr()
+{
+	ecpu_reg_file_t reg;
+	cpu_read_reg_file(&reg);
+
+	return reg.error;
+}
+
+void Emulator::CpuRegisters(Emulator::CpuRegister type, uint32_t registers[32])
+{
+	ecpu_reg_file_t reg;
+	cpu_read_reg_file(&reg);
+
+	for (uint8_t i = 0; i < 32; i++)
+	{
+		switch (type)
+		{
+		case Emulator::CpuRegister::LOCAL:
+			registers[i] = reg.registers[0][i];
+			break;
+		case Emulator::CpuRegister::GLOBAL:
+			registers[i] = reg.registers[1][i];
+			break;
+		default:
+			registers[i] = 0;
+			break;
+		}
+	}
+}
+
+ecpu_errcode_t Emulator::CpuStep()
+{
+	fetch();
+	decode();
+	execute();
+
+	ecpu_reg_file_t reg;
+	cpu_read_reg_file(&reg);
+
+	return static_cast<ecpu_errcode_t>(reg.error);
+}
+
+QString Emulator::CpuDisassembleInstruction()
+{
+	emem_map_t map;
+	ecpu_reg_file_t reg;
+
+	mem_read_map(&map);
+	cpu_read_reg_file(&reg);
+
+	ecpu_instr_t* current = reinterpret_cast<ecpu_instr_t*>(&map.text.segment[map.text.base + reg.pc]);
+
+	// TODO : Modulo assembler ;)
+	QString mnemonic = cpu_opcode_to_name(static_cast<ecpu_opcode_t>(current->opcode));
+
+	QString op1 = QString::number(current->op1.Val);
+	QString op2 = QString::number(current->op2.Val);
+	QString op3 = QString::number(current->op3.Val);
+
+	if (current->opcode == ERR ||
+		current->opcode == NOP ||
+		current->opcode == RST ||
+		current->opcode == RET ||
+		current->opcode == TST)
+	{
+		/** All op1, op2, op3 are unused **/
+		op1 = "";
+		op2 = "";
+		op3 = "";
+	}
+	else if (current->opcode == SYS ||
+		current->opcode == INT ||
+		current->opcode == JMP ||
+		current->opcode == JAL)
+	{
+		/** Op1 is immediate, other unused **/
+		op2 = "";
+		op3 = "";
+	}
+	else if (current->opcode == JEQ ||
+		current->opcode == JNE ||
+		current->opcode == JGT ||
+		current->opcode == JLT)
+	{
+		/** Only op1 is immediate **/
+		op2 = reg_to_asm(current->op2.Reg.reg_type, current->op2.Reg.reg_number);
+		op3 = reg_to_asm(current->op3.Reg.reg_type, current->op3.Reg.reg_number);
+	}
+	else if (current->opcode == LIM)
+	{
+		/** Only op2 is immediate, op3 unused **/
+		op1 = reg_to_asm(current->op1.Reg.reg_type, current->op1.Reg.reg_number);
+		op3 = "";
+	}
+	else if (current->opcode == NOT ||
+		current->opcode == MOV ||
+		current->opcode == SBY ||
+		current->opcode == SWD ||
+		current->opcode == SLN ||
+		current->opcode == LBY ||
+		current->opcode == LWD ||
+		current->opcode == LLN)
+	{
+		/** Only op3 is immediate (unused) **/
+		op3 = "";
+		op1 = reg_to_asm(current->op1.Reg.reg_type, current->op1.Reg.reg_number);
+		op2 = reg_to_asm(current->op2.Reg.reg_type, current->op2.Reg.reg_number);
+	}
+	else if (current->opcode == SUM ||
+		current->opcode == SUB ||
+		current->opcode == MUL ||
+		current->opcode == DIV ||
+		current->opcode == NOR ||
+		current->opcode == ORR ||
+		current->opcode == AND ||
+		current->opcode == XOR ||
+		current->opcode == NND)
+	{
+		/** All operands are registers **/
+		op1 = reg_to_asm(current->op1.Reg.reg_type, current->op1.Reg.reg_number);
+		op2 = reg_to_asm(current->op2.Reg.reg_type, current->op2.Reg.reg_number);
+		op3 = reg_to_asm(current->op3.Reg.reg_type, current->op3.Reg.reg_number);
+	}
+	else if (current->opcode == PSH ||
+		current->opcode == POP)
+	{
+		/** Only op2 and op3 are immediate (unused) **/
+		op1 = reg_to_asm(current->op1.Reg.reg_type, current->op1.Reg.reg_number);
+		op2 = "";
+		op3 = "";
+	}
+	else
+	{
+		/** Segfaulta prima...*/
+		op1 = "ERR";
+		op2 = "ERR";
+		op3 = "ERR";
+	}
+
+	return QString("%1 %2 %3 %4").arg(mnemonic).arg(op1).arg(op2).arg(op3);
+}
+
+QString Emulator::reg_to_asm(uint32_t type, uint32_t number)
+{
+	return QString("%1%2").arg(type == 0 ? "L" : type == 1 ? "G" : "E").arg(number);
+}
+
+
 emem_prog_err_t Emulator::example_program()
 {
-	ecpu_instr_t program[4096];
+	ecpu_instr_t* program = reinterpret_cast<ecpu_instr_t*>(malloc(2048 * sizeof(ecpu_instr_t)));
 
-	for (int i = 0; i < 4096; i++)
+	for (int i = 0; i < 2048; i++)
 	{
 		program[i].op1.Val = 0x00;
 		program[i].op2.Val = 0x00;
@@ -161,6 +333,9 @@ emem_prog_err_t Emulator::example_program()
 	// SYSCALL 0 (PRINT *(G0))
 	program[8].opcode = SYS;
 	program[8].op1.Val = 0x00;
+
+	// RST
+	program[9].opcode = RST;
 
 	// Function sum(a, b)
 	// POP L0 (1 to L0)
@@ -227,12 +402,12 @@ emem_prog_err_t Emulator::example_program()
 
 	char strings[64] = "Hello, world!\n1+2=\0\nProgram ended!\n\0";
 
-	char data[8192];
+	char data[4096];
 	memcpy(data, strings, 64);
 
-	my_elf.elf_size = sizeof(program) + sizeof(data);
+	my_elf.elf_size = 2048 * sizeof(ecpu_instr_t) + sizeof(data);
 	my_elf.data_size = sizeof(data);
-	my_elf.stack_size = 16383;
+	my_elf.stack_size = 32767;
 	my_elf.data = reinterpret_cast<uint8_t*>(data);
 	my_elf.text = reinterpret_cast<uint8_t*>(program);
 

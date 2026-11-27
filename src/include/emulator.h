@@ -9,6 +9,12 @@ class Emulator : public QObject
 {
 	Q_OBJECT
 public:
+	enum CpuRegister
+	{
+		LOCAL = 0,
+		GLOBAL = 1
+	};
+
 	Emulator();
 
 	uint32_t MemoryDataSize();
@@ -25,10 +31,21 @@ public:
 	uint32_t MemoryDataFree();
 	uint32_t MemoryTextFree();
 
-
 	emem_prog_err_t LoadElf();
+
+	uint32_t CpuPC();
+	uint32_t CpuRA();
+	uint32_t CpuSP();
+	uint32_t CpuErr();
+	void	 CpuRegisters(CpuRegister type, uint32_t registers[32]);
+
+	QString CpuDisassembleInstruction();
+
+	ecpu_errcode_t CpuStep();
+
 
 private:
 	uint8_t* _memory;
 	emem_prog_err_t example_program();
+	QString reg_to_asm(uint32_t type, uint32_t number);
 };

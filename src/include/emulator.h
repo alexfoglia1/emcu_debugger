@@ -1,5 +1,34 @@
 #pragma once
+#include <QObject>
+#include <stdint.h>
 
 #include "mem.h"
 #include "cpu.h"
 
+class Emulator : public QObject
+{
+	Q_OBJECT
+public:
+	Emulator();
+
+	uint32_t MemoryDataSize();
+	uint32_t MemoryTextSize();
+	uint32_t MemoryVMemSize();
+	uint32_t MemoryStackSize();
+	uint32_t MemoryTotalSize();
+
+	uint32_t MemoryDataBase();
+	uint32_t MemoryTextBase();
+	uint32_t MemoryVMemBase();
+	uint32_t MemoryStackBase();
+
+	uint32_t MemoryDataFree();
+	uint32_t MemoryTextFree();
+
+
+	emem_prog_err_t LoadElf();
+
+private:
+	uint8_t* _memory;
+	emem_prog_err_t example_program();
+};

@@ -4,16 +4,112 @@
 
 #include <stdlib.h>
 
-int example_program(int argc, char** argv)
+Emulator::Emulator()
 {
-	uint8_t* memory = reinterpret_cast<uint8_t*>(malloc(TOTAL()));
+	_memory = reinterpret_cast<uint8_t*>(malloc(TOTAL()));
 
 	cpu_init();
-	mem_init(memory);
+	mem_init(_memory);
+}
 
-	ecpu_instr_t program[32];
+uint32_t Emulator::MemoryDataSize()
+{
+	emem_map_t map;
+	mem_read_map(&map);
 
-	for (int i = 0; i < 32; i++)
+	return map.data.size;
+}
+
+uint32_t Emulator::MemoryTextSize()
+{
+	emem_map_t map;
+	mem_read_map(&map);
+
+	return map.text.size;
+}
+
+uint32_t Emulator::MemoryVMemSize()
+{
+	emem_map_t map;
+	mem_read_map(&map);
+
+	return map.vmem.size;
+}
+
+uint32_t Emulator::MemoryStackSize()
+{
+	emem_elf_hdr_t elf;
+	mem_read_elf_hdr(&elf);
+
+	return elf.stack_size;
+}
+
+uint32_t Emulator::MemoryTotalSize()
+{
+	emem_map_t map;
+	mem_read_map(&map);
+
+	return map.data.size + map.text.size + map.vmem.size;
+}
+
+uint32_t Emulator::MemoryDataBase()
+{
+	emem_map_t map;
+	mem_read_map(&map);
+
+	return map.data.base;
+}
+
+uint32_t Emulator::MemoryTextBase()
+{
+	emem_map_t map;
+	mem_read_map(&map);
+
+	return map.text.base;
+}
+
+uint32_t Emulator::MemoryVMemBase()
+{
+	emem_map_t map;
+	mem_read_map(&map);
+
+	return map.vmem.base;
+}
+
+uint32_t Emulator::MemoryStackBase()
+{
+	emem_map_t map;
+	mem_read_map(&map);
+
+	return map.stack.base;
+}
+
+uint32_t Emulator::MemoryDataFree()
+{
+	emem_elf_hdr_t elf;
+	mem_read_elf_hdr(&elf);
+
+	return MemoryDataSize() - elf.data_size;
+}
+
+uint32_t Emulator::MemoryTextFree()
+{
+	emem_elf_hdr_t elf;
+	mem_read_elf_hdr(&elf);
+
+	return MemoryTextSize() + elf.data_size - elf.elf_size;
+}
+
+emem_prog_err_t Emulator::LoadElf()
+{
+	return example_program();
+}
+
+emem_prog_err_t Emulator::example_program()
+{
+	ecpu_instr_t program[4096];
+
+	for (int i = 0; i < 4096; i++)
 	{
 		program[i].op1.Val = 0x00;
 		program[i].op2.Val = 0x00;
@@ -129,27 +225,28 @@ int example_program(int argc, char** argv)
 
 	emem_elf_hdr_t my_elf;
 
-	char data[64] = "Hello, world!\n1+2=\0\nProgram ended!\n\0";
+	char strings[64] = "Hello, world!\n1+2=\0\nProgram ended!\n\0";
+
+	char data[8192];
+	memcpy(data, strings, 64);
 
 	my_elf.elf_size = sizeof(program) + sizeof(data);
 	my_elf.data_size = sizeof(data);
-	my_elf.stack_size = 64;
+	my_elf.stack_size = 16383;
 	my_elf.data = reinterpret_cast<uint8_t*>(data);
 	my_elf.text = reinterpret_cast<uint8_t*>(program);
 
 	emem_prog_err_t error = mem_program(&my_elf);
 
-	if (error == EMEM_PROG_NO_ERROR)
-	{
-		for (int i = 0; i < 20; i++)
-		{
-			fetch();
-			decode();
-			execute();
-		}
+	//if (error == EMEM_PROG_NO_ERROR)
+	//{
+	//	for (int i = 0; i < 20; i++)
+	//	{
+	//		fetch();
+	//		decode();
+	//		execute();
+	//	}
+	//}
 
-		return 0;
-	}
-
-	return 1;
+	return error;
 }

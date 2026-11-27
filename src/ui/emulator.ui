@@ -13,7 +13,7 @@
   <property name="windowTitle">
    <string>EasyMCU Emulator</string>
   </property>
-  <widget class="QLabel" name="memoryLabel">
+  <widget class="MemoryWidget" name="memoryLabel">
    <property name="geometry">
     <rect>
      <x>20</x>
@@ -1168,6 +1168,13 @@
    </layout>
   </widget>
  </widget>
+ <customwidgets>
+  <customwidget>
+   <class>MemoryWidget</class>
+   <extends>QLabel</extends>
+   <header>memory_widget.h</header>
+  </customwidget>
+ </customwidgets>
  <resources/>
  <connections/>
 </ui>

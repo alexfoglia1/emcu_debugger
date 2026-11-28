@@ -7,6 +7,7 @@
 Emulator::Emulator()
 {
 	_memory = reinterpret_cast<uint8_t*>(malloc(TOTAL()));
+	memset(_memory, 0x00, TOTAL());
 
 	cpu_init();
 	mem_init(_memory);
@@ -100,6 +101,24 @@ uint32_t Emulator::MemoryTextFree()
 	return MemoryTextSize() + elf.data_size - elf.elf_size;
 }
 
+uint32_t Emulator::MemoryGetVMemAt(uint8_t x, uint8_t y)
+{
+	emem_map_t map;
+	mem_read_map(&map);
+
+	uint32_t stride = mem_vmem_stride();
+	uint32_t offset = y * stride + (x * 3);
+
+	uint32_t px = 0;
+	if (offset < MemoryVMemSize())
+	{
+		uint8_t* p_px = reinterpret_cast<uint8_t*>(&map.vmem.segment[offset]);
+		px = *reinterpret_cast<uint32_t*>(p_px) & 0x00FFFFFF;
+	}
+
+	return px;
+}
+
 emem_prog_err_t Emulator::LoadElf()
 {
 	return example_program();
@@ -161,12 +180,32 @@ void Emulator::CpuRegisters(Emulator::CpuRegister type, uint32_t registers[32])
 
 ecpu_errcode_t Emulator::CpuStep()
 {
+	ecpu_reg_file_t reg_km1;
+	cpu_read_reg_file(&reg_km1);
+
 	fetch();
 	decode();
 	execute();
 
 	ecpu_reg_file_t reg;
 	cpu_read_reg_file(&reg);
+
+	if (reg.sp > reg_km1.sp)
+	{
+		emem_map_t mem;
+		mem_read_map(&mem);
+
+		/** Pushed to stack **/
+		emit stackPush(mem.stack.base + reg.sp - sizeof(uint32_t), *reinterpret_cast<uint32_t*>(stack(reg.sp - sizeof(uint32_t))));
+	}
+	else if (reg.sp < reg_km1.sp)
+	{
+		emem_map_t mem;
+		mem_read_map(&mem);
+
+		/** Popped from stack **/
+		emit stackPop();
+	}
 
 	return static_cast<ecpu_errcode_t>(reg.error);
 }
@@ -334,8 +373,77 @@ emem_prog_err_t Emulator::example_program()
 	program[8].opcode = SYS;
 	program[8].op1.Val = 0x00;
 
+	// LIM L4 0
+	program[9].opcode = LIM;
+	program[9].op1.Reg.reg_number = 0x04;
+	program[9].op1.Reg.reg_type = 0x00;
+	program[9].op2.Val = 0;
+
+	// LIM L5 0xFF00FF
+	program[10].opcode = LIM;
+	program[10].op1.Reg.reg_number = 0x05;
+	program[10].op1.Reg.reg_type = 0x00;
+	program[10].op2.Val = 0xFF00FF;
+
+	// LIM L6 1
+	program[11].opcode = LIM;
+	program[11].op1.Reg.reg_number = 0x06;
+	program[11].op1.Reg.reg_type = 0x00;
+	program[11].op2.Val = 1;
+
+	// LIM L7 4096
+	program[12].opcode = LIM;
+	program[12].op1.Reg.reg_number = 0x07;
+	program[12].op1.Reg.reg_type = 0x00;
+	program[12].op2.Val = 4096;
+
+	// LIM L8 0x60000 + 3*4096 (pointer to framebuffer)
+	program[13].opcode = LIM;
+	program[13].op1.Reg.reg_number = 0x08;
+	program[13].op1.Reg.reg_type = 0x00;
+	program[13].op2.Val = VMEM() + 3*4096;
+
+	// LIM L9 3
+	program[14].opcode = LIM;
+	program[14].op1.Reg.reg_number = 0x09;
+	program[14].op1.Reg.reg_type = 0x00;
+	program[14].op2.Val = 3;
+
+	// SLN L8 L5 (Store to mem[L8] = L5 (set pixel magenta)
+	program[15].opcode = SLN;
+	program[15].op1.Reg.reg_number = 0x08;
+	program[15].op1.Reg.reg_type = 0x00;
+	program[15].op2.Reg.reg_number = 0x05;
+	program[15].op2.Reg.reg_type = 0x00;
+
+	// SUM L4 L4 L6 (Increment by 1 counter)
+	program[16].opcode = SUM;
+	program[16].op1.Reg.reg_number = 0x04;
+	program[16].op1.Reg.reg_type = 0x00;
+	program[16].op2.Reg.reg_number = 0x04;
+	program[16].op2.Reg.reg_type = 0x00;
+	program[16].op3.Reg.reg_number = 0x06;
+	program[16].op3.Reg.reg_type = 0x00;
+
+	// SUM L8 L8 L9 (Increment by 3 pointer to vmem)
+	program[17].opcode = SUM;
+	program[17].op1.Reg.reg_number = 0x08;
+	program[17].op1.Reg.reg_type = 0x00;
+	program[17].op2.Reg.reg_number = 0x08;
+	program[17].op2.Reg.reg_type = 0x00;
+	program[17].op3.Reg.reg_number = 0x09;
+	program[17].op3.Reg.reg_type = 0x00;
+
+	// JLT 15 * sizeof(ecpu_instr_t) L4 L7 (jump to loop start if counter < L7 = 4096)
+	program[18].opcode = JLT;
+	program[18].op1.Val = 15 * sizeof(ecpu_instr_t);
+	program[18].op2.Reg.reg_number = 0x04;
+	program[18].op2.Reg.reg_type = 0x00;
+	program[18].op3.Reg.reg_number = 0x07;
+	program[18].op3.Reg.reg_type = 0x00;
+
 	// RST
-	program[9].opcode = RST;
+	program[19].opcode = RST;
 
 	// Function sum(a, b)
 	// POP L0 (1 to L0)

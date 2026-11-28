@@ -6,8 +6,8 @@
    <rect>
     <x>0</x>
     <y>0</y>
-    <width>1256</width>
-    <height>749</height>
+    <width>1651</width>
+    <height>982</height>
    </rect>
   </property>
   <property name="windowTitle">
@@ -17,8 +17,8 @@
    <property name="geometry">
     <rect>
      <x>20</x>
-     <y>60</y>
-     <width>1211</width>
+     <y>50</y>
+     <width>1071</width>
      <height>111</height>
     </rect>
    </property>
@@ -26,14 +26,14 @@
     <string notr="true">background:#000000</string>
    </property>
    <property name="text">
-    <string>TextLabel</string>
+    <string/>
    </property>
   </widget>
   <widget class="QWidget" name="formLayoutWidget">
    <property name="geometry">
     <rect>
-     <x>20</x>
-     <y>180</y>
+     <x>80</x>
+     <y>570</y>
      <width>271</width>
      <height>31</height>
     </rect>
@@ -67,8 +67,8 @@
   <widget class="QWidget" name="formLayoutWidget_2">
    <property name="geometry">
     <rect>
-     <x>340</x>
-     <y>180</y>
+     <x>400</x>
+     <y>570</y>
      <width>261</width>
      <height>31</height>
     </rect>
@@ -102,10 +102,10 @@
   <widget class="QWidget" name="formLayoutWidget_3">
    <property name="geometry">
     <rect>
-     <x>990</x>
-     <y>180</y>
+     <x>1010</x>
+     <y>570</y>
      <width>241</width>
-     <height>256</height>
+     <height>283</height>
     </rect>
    </property>
    <layout class="QFormLayout" name="formLayout_3">
@@ -116,19 +116,6 @@
       </property>
       <property name="text">
        <string>ERROR</string>
-      </property>
-     </widget>
-    </item>
-    <item row="0" column="1">
-     <widget class="QLineEdit" name="lblRegError">
-      <property name="enabled">
-       <bool>false</bool>
-      </property>
-      <property name="styleSheet">
-       <string notr="true">font: 12pt &quot;Consolas&quot;;</string>
-      </property>
-      <property name="text">
-       <string>0</string>
       </property>
      </widget>
     </item>
@@ -226,13 +213,26 @@
       </item>
      </layout>
     </item>
+    <item row="0" column="1">
+     <widget class="QLineEdit" name="lblRegError">
+      <property name="enabled">
+       <bool>false</bool>
+      </property>
+      <property name="styleSheet">
+       <string notr="true">font: 12pt &quot;Consolas&quot;;</string>
+      </property>
+      <property name="text">
+       <string>0</string>
+      </property>
+     </widget>
+    </item>
    </layout>
   </widget>
   <widget class="QWidget" name="formLayoutWidget_4">
    <property name="geometry">
     <rect>
-     <x>660</x>
-     <y>180</y>
+     <x>720</x>
+     <y>570</y>
      <width>261</width>
      <height>31</height>
     </rect>
@@ -267,22 +267,22 @@
    <property name="geometry">
     <rect>
      <x>20</x>
-     <y>280</y>
+     <y>640</y>
      <width>956</width>
-     <height>144</height>
+     <height>122</height>
     </rect>
    </property>
    <layout class="QGridLayout" name="horizontalLayout">
     <property name="spacing">
      <number>4</number>
     </property>
-    <item row="0" column="0">
-     <widget class="QLineEdit" name="lblRegL1">
+    <item row="3" column="7">
+     <widget class="QLineEdit" name="lblRegL32">
       <property name="enabled">
        <bool>false</bool>
       </property>
       <property name="toolTip">
-       <string>L0</string>
+       <string>L31</string>
       </property>
       <property name="styleSheet">
        <string notr="true">font: 12pt &quot;Consolas&quot;;</string>
@@ -292,13 +292,13 @@
       </property>
      </widget>
     </item>
-    <item row="0" column="1">
-     <widget class="QLineEdit" name="lblRegL2">
+    <item row="3" column="6">
+     <widget class="QLineEdit" name="lblRegL31">
       <property name="enabled">
        <bool>false</bool>
       </property>
       <property name="toolTip">
-       <string>L1</string>
+       <string>L30</string>
       </property>
       <property name="styleSheet">
        <string notr="true">font: 12pt &quot;Consolas&quot;;</string>
@@ -308,13 +308,13 @@
       </property>
      </widget>
     </item>
-    <item row="0" column="2">
-     <widget class="QLineEdit" name="lblRegL3">
+    <item row="1" column="2">
+     <widget class="QLineEdit" name="lblRegL11">
       <property name="enabled">
        <bool>false</bool>
       </property>
       <property name="toolTip">
-       <string>L2</string>
+       <string>L10</string>
       </property>
       <property name="styleSheet">
        <string notr="true">font: 12pt &quot;Consolas&quot;;</string>
@@ -324,13 +324,29 @@
       </property>
      </widget>
     </item>
-    <item row="0" column="3">
-     <widget class="QLineEdit" name="lblRegL4">
+    <item row="2" column="7">
+     <widget class="QLineEdit" name="lblRegL24">
       <property name="enabled">
        <bool>false</bool>
       </property>
       <property name="toolTip">
-       <string>L3</string>
+       <string>L23</string>
+      </property>
+      <property name="styleSheet">
+       <string notr="true">font: 12pt &quot;Consolas&quot;;</string>
+      </property>
+      <property name="text">
+       <string>0</string>
+      </property>
+     </widget>
+    </item>
+    <item row="2" column="5">
+     <widget class="QLineEdit" name="lblRegL22">
+      <property name="enabled">
+       <bool>false</bool>
+      </property>
+      <property name="toolTip">
+       <string>L21</string>
       </property>
       <property name="styleSheet">
        <string notr="true">font: 12pt &quot;Consolas&quot;;</string>
@@ -356,13 +372,13 @@
       </property>
      </widget>
     </item>
-    <item row="0" column="5">
-     <widget class="QLineEdit" name="lblRegL6">
+    <item row="3" column="4">
+     <widget class="QLineEdit" name="lblRegL29">
       <property name="enabled">
        <bool>false</bool>
       </property>
       <property name="toolTip">
-       <string>L5</string>
+       <string>L28</string>
       </property>
       <property name="styleSheet">
        <string notr="true">font: 12pt &quot;Consolas&quot;;</string>
@@ -372,29 +388,13 @@
       </property>
      </widget>
     </item>
-    <item row="0" column="6">
-     <widget class="QLineEdit" name="lblRegL7">
+    <item row="0" column="3">
+     <widget class="QLineEdit" name="lblRegL4">
       <property name="enabled">
        <bool>false</bool>
       </property>
       <property name="toolTip">
-       <string>L6</string>
-      </property>
-      <property name="styleSheet">
-       <string notr="true">font: 12pt &quot;Consolas&quot;;</string>
-      </property>
-      <property name="text">
-       <string>0</string>
-      </property>
-     </widget>
-    </item>
-    <item row="0" column="7">
-     <widget class="QLineEdit" name="lblRegL8">
-      <property name="enabled">
-       <bool>false</bool>
-      </property>
-      <property name="toolTip">
-       <string>L7</string>
+       <string>L3</string>
       </property>
       <property name="styleSheet">
        <string notr="true">font: 12pt &quot;Consolas&quot;;</string>
@@ -420,6 +420,102 @@
       </property>
      </widget>
     </item>
+    <item row="2" column="6">
+     <widget class="QLineEdit" name="lblRegL23">
+      <property name="enabled">
+       <bool>false</bool>
+      </property>
+      <property name="toolTip">
+       <string>L22</string>
+      </property>
+      <property name="styleSheet">
+       <string notr="true">font: 12pt &quot;Consolas&quot;;</string>
+      </property>
+      <property name="text">
+       <string>0</string>
+      </property>
+     </widget>
+    </item>
+    <item row="3" column="0">
+     <widget class="QLineEdit" name="lblRegL25">
+      <property name="enabled">
+       <bool>false</bool>
+      </property>
+      <property name="toolTip">
+       <string>L24</string>
+      </property>
+      <property name="styleSheet">
+       <string notr="true">font: 12pt &quot;Consolas&quot;;</string>
+      </property>
+      <property name="text">
+       <string>0</string>
+      </property>
+     </widget>
+    </item>
+    <item row="0" column="6">
+     <widget class="QLineEdit" name="lblRegL7">
+      <property name="enabled">
+       <bool>false</bool>
+      </property>
+      <property name="toolTip">
+       <string>L6</string>
+      </property>
+      <property name="styleSheet">
+       <string notr="true">font: 12pt &quot;Consolas&quot;;</string>
+      </property>
+      <property name="text">
+       <string>0</string>
+      </property>
+     </widget>
+    </item>
+    <item row="2" column="3">
+     <widget class="QLineEdit" name="lblRegL20">
+      <property name="enabled">
+       <bool>false</bool>
+      </property>
+      <property name="toolTip">
+       <string>L19</string>
+      </property>
+      <property name="styleSheet">
+       <string notr="true">font: 12pt &quot;Consolas&quot;;</string>
+      </property>
+      <property name="text">
+       <string>0</string>
+      </property>
+     </widget>
+    </item>
+    <item row="0" column="0">
+     <widget class="QLineEdit" name="lblRegL1">
+      <property name="enabled">
+       <bool>false</bool>
+      </property>
+      <property name="toolTip">
+       <string>L0</string>
+      </property>
+      <property name="styleSheet">
+       <string notr="true">font: 12pt &quot;Consolas&quot;;</string>
+      </property>
+      <property name="text">
+       <string>0</string>
+      </property>
+     </widget>
+    </item>
+    <item row="2" column="2">
+     <widget class="QLineEdit" name="lblRegL19">
+      <property name="enabled">
+       <bool>false</bool>
+      </property>
+      <property name="toolTip">
+       <string>L18</string>
+      </property>
+      <property name="styleSheet">
+       <string notr="true">font: 12pt &quot;Consolas&quot;;</string>
+      </property>
+      <property name="text">
+       <string>0</string>
+      </property>
+     </widget>
+    </item>
     <item row="1" column="1">
      <widget class="QLineEdit" name="lblRegL10">
       <property name="enabled">
@@ -436,13 +532,13 @@
       </property>
      </widget>
     </item>
-    <item row="1" column="2">
-     <widget class="QLineEdit" name="lblRegL11">
+    <item row="1" column="6">
+     <widget class="QLineEdit" name="lblRegL15">
       <property name="enabled">
        <bool>false</bool>
       </property>
       <property name="toolTip">
-       <string>L10</string>
+       <string>L14</string>
       </property>
       <property name="styleSheet">
        <string notr="true">font: 12pt &quot;Consolas&quot;;</string>
@@ -484,13 +580,13 @@
       </property>
      </widget>
     </item>
-    <item row="1" column="5">
-     <widget class="QLineEdit" name="lblRegL14">
+    <item row="0" column="1">
+     <widget class="QLineEdit" name="lblRegL2">
       <property name="enabled">
        <bool>false</bool>
       </property>
       <property name="toolTip">
-       <string>L13</string>
+       <string>L1</string>
       </property>
       <property name="styleSheet">
        <string notr="true">font: 12pt &quot;Consolas&quot;;</string>
@@ -500,29 +596,13 @@
       </property>
      </widget>
     </item>
-    <item row="1" column="6">
-     <widget class="QLineEdit" name="lblRegL15">
+    <item row="0" column="7">
+     <widget class="QLineEdit" name="lblRegL8">
       <property name="enabled">
        <bool>false</bool>
       </property>
       <property name="toolTip">
-       <string>L14</string>
-      </property>
-      <property name="styleSheet">
-       <string notr="true">font: 12pt &quot;Consolas&quot;;</string>
-      </property>
-      <property name="text">
-       <string>0</string>
-      </property>
-     </widget>
-    </item>
-    <item row="1" column="7">
-     <widget class="QLineEdit" name="lblRegL16">
-      <property name="enabled">
-       <bool>false</bool>
-      </property>
-      <property name="toolTip">
-       <string>L15</string>
+       <string>L7</string>
       </property>
       <property name="styleSheet">
        <string notr="true">font: 12pt &quot;Consolas&quot;;</string>
@@ -548,45 +628,13 @@
       </property>
      </widget>
     </item>
-    <item row="2" column="1">
-     <widget class="QLineEdit" name="lblRegL18">
+    <item row="1" column="7">
+     <widget class="QLineEdit" name="lblRegL16">
       <property name="enabled">
        <bool>false</bool>
       </property>
       <property name="toolTip">
-       <string>L17</string>
-      </property>
-      <property name="styleSheet">
-       <string notr="true">font: 12pt &quot;Consolas&quot;;</string>
-      </property>
-      <property name="text">
-       <string>0</string>
-      </property>
-     </widget>
-    </item>
-    <item row="2" column="2">
-     <widget class="QLineEdit" name="lblRegL19">
-      <property name="enabled">
-       <bool>false</bool>
-      </property>
-      <property name="toolTip">
-       <string>L18</string>
-      </property>
-      <property name="styleSheet">
-       <string notr="true">font: 12pt &quot;Consolas&quot;;</string>
-      </property>
-      <property name="text">
-       <string>0</string>
-      </property>
-     </widget>
-    </item>
-    <item row="2" column="3">
-     <widget class="QLineEdit" name="lblRegL20">
-      <property name="enabled">
-       <bool>false</bool>
-      </property>
-      <property name="toolTip">
-       <string>L19</string>
+       <string>L15</string>
       </property>
       <property name="styleSheet">
        <string notr="true">font: 12pt &quot;Consolas&quot;;</string>
@@ -612,13 +660,13 @@
       </property>
      </widget>
     </item>
-    <item row="2" column="5">
-     <widget class="QLineEdit" name="lblRegL22">
+    <item row="3" column="2">
+     <widget class="QLineEdit" name="lblRegL27">
       <property name="enabled">
        <bool>false</bool>
       </property>
       <property name="toolTip">
-       <string>L21</string>
+       <string>L26</string>
       </property>
       <property name="styleSheet">
        <string notr="true">font: 12pt &quot;Consolas&quot;;</string>
@@ -628,13 +676,13 @@
       </property>
      </widget>
     </item>
-    <item row="2" column="6">
-     <widget class="QLineEdit" name="lblRegL23">
+    <item row="1" column="5">
+     <widget class="QLineEdit" name="lblRegL14">
       <property name="enabled">
        <bool>false</bool>
       </property>
       <property name="toolTip">
-       <string>L22</string>
+       <string>L13</string>
       </property>
       <property name="styleSheet">
        <string notr="true">font: 12pt &quot;Consolas&quot;;</string>
@@ -644,13 +692,13 @@
       </property>
      </widget>
     </item>
-    <item row="2" column="7">
-     <widget class="QLineEdit" name="lblRegL24">
+    <item row="0" column="5">
+     <widget class="QLineEdit" name="lblRegL6">
       <property name="enabled">
        <bool>false</bool>
       </property>
       <property name="toolTip">
-       <string>L23</string>
+       <string>L5</string>
       </property>
       <property name="styleSheet">
        <string notr="true">font: 12pt &quot;Consolas&quot;;</string>
@@ -660,13 +708,13 @@
       </property>
      </widget>
     </item>
-    <item row="3" column="0">
-     <widget class="QLineEdit" name="lblRegL25">
+    <item row="0" column="2">
+     <widget class="QLineEdit" name="lblRegL3">
       <property name="enabled">
        <bool>false</bool>
       </property>
       <property name="toolTip">
-       <string>L24</string>
+       <string>L2</string>
       </property>
       <property name="styleSheet">
        <string notr="true">font: 12pt &quot;Consolas&quot;;</string>
@@ -692,13 +740,13 @@
       </property>
      </widget>
     </item>
-    <item row="3" column="2">
-     <widget class="QLineEdit" name="lblRegL27">
+    <item row="2" column="1">
+     <widget class="QLineEdit" name="lblRegL18">
       <property name="enabled">
        <bool>false</bool>
       </property>
       <property name="toolTip">
-       <string>L26</string>
+       <string>L17</string>
       </property>
       <property name="styleSheet">
        <string notr="true">font: 12pt &quot;Consolas&quot;;</string>
@@ -724,22 +772,6 @@
       </property>
      </widget>
     </item>
-    <item row="3" column="4">
-     <widget class="QLineEdit" name="lblRegL29">
-      <property name="enabled">
-       <bool>false</bool>
-      </property>
-      <property name="toolTip">
-       <string>L28</string>
-      </property>
-      <property name="styleSheet">
-       <string notr="true">font: 12pt &quot;Consolas&quot;;</string>
-      </property>
-      <property name="text">
-       <string>0</string>
-      </property>
-     </widget>
-    </item>
     <item row="3" column="5">
      <widget class="QLineEdit" name="lblRegL30">
       <property name="enabled">
@@ -756,45 +788,13 @@
       </property>
      </widget>
     </item>
-    <item row="3" column="6">
-     <widget class="QLineEdit" name="lblRegL31">
-      <property name="enabled">
-       <bool>false</bool>
-      </property>
-      <property name="toolTip">
-       <string>L30</string>
-      </property>
-      <property name="styleSheet">
-       <string notr="true">font: 12pt &quot;Consolas&quot;;</string>
-      </property>
-      <property name="text">
-       <string>0</string>
-      </property>
-     </widget>
-    </item>
-    <item row="3" column="7">
-     <widget class="QLineEdit" name="lblRegL32">
-      <property name="enabled">
-       <bool>false</bool>
-      </property>
-      <property name="toolTip">
-       <string>L31</string>
-      </property>
-      <property name="styleSheet">
-       <string notr="true">font: 12pt &quot;Consolas&quot;;</string>
-      </property>
-      <property name="text">
-       <string>0</string>
-      </property>
-     </widget>
-    </item>
    </layout>
   </widget>
   <widget class="QLabel" name="label_6">
    <property name="geometry">
     <rect>
      <x>20</x>
-     <y>250</y>
+     <y>610</y>
      <width>135</width>
      <height>23</height>
     </rect>
@@ -810,7 +810,7 @@
    <property name="geometry">
     <rect>
      <x>20</x>
-     <y>440</y>
+     <y>770</y>
      <width>135</width>
      <height>23</height>
     </rect>
@@ -826,22 +826,38 @@
    <property name="geometry">
     <rect>
      <x>20</x>
-     <y>470</y>
+     <y>800</y>
      <width>956</width>
-     <height>144</height>
+     <height>122</height>
     </rect>
    </property>
    <layout class="QGridLayout" name="horizontalLayout_3">
     <property name="spacing">
      <number>4</number>
     </property>
-    <item row="0" column="0">
-     <widget class="QLineEdit" name="lblRegG1">
+    <item row="1" column="5">
+     <widget class="QLineEdit" name="lblRegG14">
       <property name="enabled">
        <bool>false</bool>
       </property>
       <property name="toolTip">
-       <string>G0</string>
+       <string>G13</string>
+      </property>
+      <property name="styleSheet">
+       <string notr="true">font: 12pt &quot;Consolas&quot;;</string>
+      </property>
+      <property name="text">
+       <string>0</string>
+      </property>
+     </widget>
+    </item>
+    <item row="3" column="7">
+     <widget class="QLineEdit" name="lblRegG32">
+      <property name="enabled">
+       <bool>false</bool>
+      </property>
+      <property name="toolTip">
+       <string>G31</string>
       </property>
       <property name="styleSheet">
        <string notr="true">font: 12pt &quot;Consolas&quot;;</string>
@@ -867,61 +883,13 @@
       </property>
      </widget>
     </item>
-    <item row="0" column="2">
-     <widget class="QLineEdit" name="lblRegG3">
+    <item row="1" column="4">
+     <widget class="QLineEdit" name="lblRegG13">
       <property name="enabled">
        <bool>false</bool>
       </property>
       <property name="toolTip">
-       <string>G2</string>
-      </property>
-      <property name="styleSheet">
-       <string notr="true">font: 12pt &quot;Consolas&quot;;</string>
-      </property>
-      <property name="text">
-       <string>0</string>
-      </property>
-     </widget>
-    </item>
-    <item row="0" column="3">
-     <widget class="QLineEdit" name="lblRegG4">
-      <property name="enabled">
-       <bool>false</bool>
-      </property>
-      <property name="toolTip">
-       <string>G3</string>
-      </property>
-      <property name="styleSheet">
-       <string notr="true">font: 12pt &quot;Consolas&quot;;</string>
-      </property>
-      <property name="text">
-       <string>0</string>
-      </property>
-     </widget>
-    </item>
-    <item row="0" column="4">
-     <widget class="QLineEdit" name="lblRegG5">
-      <property name="enabled">
-       <bool>false</bool>
-      </property>
-      <property name="toolTip">
-       <string>G4</string>
-      </property>
-      <property name="styleSheet">
-       <string notr="true">font: 12pt &quot;Consolas&quot;;</string>
-      </property>
-      <property name="text">
-       <string>0</string>
-      </property>
-     </widget>
-    </item>
-    <item row="0" column="5">
-     <widget class="QLineEdit" name="lblRegG6">
-      <property name="enabled">
-       <bool>false</bool>
-      </property>
-      <property name="toolTip">
-       <string>G5</string>
+       <string>G12</string>
       </property>
       <property name="styleSheet">
        <string notr="true">font: 12pt &quot;Consolas&quot;;</string>
@@ -947,13 +915,13 @@
       </property>
      </widget>
     </item>
-    <item row="0" column="7">
-     <widget class="QLineEdit" name="lblRegG8">
+    <item row="2" column="5">
+     <widget class="QLineEdit" name="lblRegG22">
       <property name="enabled">
        <bool>false</bool>
       </property>
       <property name="toolTip">
-       <string>G7</string>
+       <string>G21</string>
       </property>
       <property name="styleSheet">
        <string notr="true">font: 12pt &quot;Consolas&quot;;</string>
@@ -963,13 +931,13 @@
       </property>
      </widget>
     </item>
-    <item row="1" column="0">
-     <widget class="QLineEdit" name="lblRegG9">
+    <item row="2" column="2">
+     <widget class="QLineEdit" name="lblRegG19">
       <property name="enabled">
        <bool>false</bool>
       </property>
       <property name="toolTip">
-       <string>G8</string>
+       <string>G18</string>
       </property>
       <property name="styleSheet">
        <string notr="true">font: 12pt &quot;Consolas&quot;;</string>
@@ -979,13 +947,13 @@
       </property>
      </widget>
     </item>
-    <item row="1" column="1">
-     <widget class="QLineEdit" name="lblRegG10">
+    <item row="3" column="1">
+     <widget class="QLineEdit" name="lblRegG26">
       <property name="enabled">
        <bool>false</bool>
       </property>
       <property name="toolTip">
-       <string>G9</string>
+       <string>G25</string>
       </property>
       <property name="styleSheet">
        <string notr="true">font: 12pt &quot;Consolas&quot;;</string>
@@ -995,13 +963,93 @@
       </property>
      </widget>
     </item>
-    <item row="1" column="2">
-     <widget class="QLineEdit" name="lblRegG11">
+    <item row="0" column="3">
+     <widget class="QLineEdit" name="lblRegG4">
       <property name="enabled">
        <bool>false</bool>
       </property>
       <property name="toolTip">
-       <string>G10</string>
+       <string>G3</string>
+      </property>
+      <property name="styleSheet">
+       <string notr="true">font: 12pt &quot;Consolas&quot;;</string>
+      </property>
+      <property name="text">
+       <string>0</string>
+      </property>
+     </widget>
+    </item>
+    <item row="2" column="7">
+     <widget class="QLineEdit" name="lblRegG24">
+      <property name="enabled">
+       <bool>false</bool>
+      </property>
+      <property name="toolTip">
+       <string>G23</string>
+      </property>
+      <property name="styleSheet">
+       <string notr="true">font: 12pt &quot;Consolas&quot;;</string>
+      </property>
+      <property name="text">
+       <string>0</string>
+      </property>
+     </widget>
+    </item>
+    <item row="3" column="5">
+     <widget class="QLineEdit" name="lblRegG30">
+      <property name="enabled">
+       <bool>false</bool>
+      </property>
+      <property name="toolTip">
+       <string>G29</string>
+      </property>
+      <property name="styleSheet">
+       <string notr="true">font: 12pt &quot;Consolas&quot;;</string>
+      </property>
+      <property name="text">
+       <string>0</string>
+      </property>
+     </widget>
+    </item>
+    <item row="3" column="0">
+     <widget class="QLineEdit" name="lblRegG25">
+      <property name="enabled">
+       <bool>false</bool>
+      </property>
+      <property name="toolTip">
+       <string>G24</string>
+      </property>
+      <property name="styleSheet">
+       <string notr="true">font: 12pt &quot;Consolas&quot;;</string>
+      </property>
+      <property name="text">
+       <string>0</string>
+      </property>
+     </widget>
+    </item>
+    <item row="3" column="6">
+     <widget class="QLineEdit" name="lblRegG31">
+      <property name="enabled">
+       <bool>false</bool>
+      </property>
+      <property name="toolTip">
+       <string>G30</string>
+      </property>
+      <property name="styleSheet">
+       <string notr="true">font: 12pt &quot;Consolas&quot;;</string>
+      </property>
+      <property name="text">
+       <string>0</string>
+      </property>
+     </widget>
+    </item>
+    <item row="3" column="2">
+     <widget class="QLineEdit" name="lblRegG27">
+      <property name="enabled">
+       <bool>false</bool>
+      </property>
+      <property name="toolTip">
+       <string>G26</string>
       </property>
       <property name="styleSheet">
        <string notr="true">font: 12pt &quot;Consolas&quot;;</string>
@@ -1027,13 +1075,13 @@
       </property>
      </widget>
     </item>
-    <item row="1" column="4">
-     <widget class="QLineEdit" name="lblRegG13">
+    <item row="0" column="0">
+     <widget class="QLineEdit" name="lblRegG1">
       <property name="enabled">
        <bool>false</bool>
       </property>
       <property name="toolTip">
-       <string>G12</string>
+       <string>G0</string>
       </property>
       <property name="styleSheet">
        <string notr="true">font: 12pt &quot;Consolas&quot;;</string>
@@ -1043,13 +1091,13 @@
       </property>
      </widget>
     </item>
-    <item row="1" column="5">
-     <widget class="QLineEdit" name="lblRegG14">
+    <item row="2" column="6">
+     <widget class="QLineEdit" name="lblRegG23">
       <property name="enabled">
        <bool>false</bool>
       </property>
       <property name="toolTip">
-       <string>G13</string>
+       <string>G22</string>
       </property>
       <property name="styleSheet">
        <string notr="true">font: 12pt &quot;Consolas&quot;;</string>
@@ -1059,13 +1107,13 @@
       </property>
      </widget>
     </item>
-    <item row="1" column="6">
-     <widget class="QLineEdit" name="lblRegG15">
+    <item row="0" column="7">
+     <widget class="QLineEdit" name="lblRegG8">
       <property name="enabled">
        <bool>false</bool>
       </property>
       <property name="toolTip">
-       <string>G14</string>
+       <string>G7</string>
       </property>
       <property name="styleSheet">
        <string notr="true">font: 12pt &quot;Consolas&quot;;</string>
@@ -1075,13 +1123,109 @@
       </property>
      </widget>
     </item>
-    <item row="1" column="7">
-     <widget class="QLineEdit" name="lblRegG16">
+    <item row="0" column="2">
+     <widget class="QLineEdit" name="lblRegG3">
       <property name="enabled">
        <bool>false</bool>
       </property>
       <property name="toolTip">
-       <string>G15</string>
+       <string>G2</string>
+      </property>
+      <property name="styleSheet">
+       <string notr="true">font: 12pt &quot;Consolas&quot;;</string>
+      </property>
+      <property name="text">
+       <string>0</string>
+      </property>
+     </widget>
+    </item>
+    <item row="2" column="3">
+     <widget class="QLineEdit" name="lblRegG20">
+      <property name="enabled">
+       <bool>false</bool>
+      </property>
+      <property name="toolTip">
+       <string>G19</string>
+      </property>
+      <property name="styleSheet">
+       <string notr="true">font: 12pt &quot;Consolas&quot;;</string>
+      </property>
+      <property name="text">
+       <string>0</string>
+      </property>
+     </widget>
+    </item>
+    <item row="1" column="0">
+     <widget class="QLineEdit" name="lblRegG9">
+      <property name="enabled">
+       <bool>false</bool>
+      </property>
+      <property name="toolTip">
+       <string>G8</string>
+      </property>
+      <property name="styleSheet">
+       <string notr="true">font: 12pt &quot;Consolas&quot;;</string>
+      </property>
+      <property name="text">
+       <string>0</string>
+      </property>
+     </widget>
+    </item>
+    <item row="0" column="5">
+     <widget class="QLineEdit" name="lblRegG6">
+      <property name="enabled">
+       <bool>false</bool>
+      </property>
+      <property name="toolTip">
+       <string>G5</string>
+      </property>
+      <property name="styleSheet">
+       <string notr="true">font: 12pt &quot;Consolas&quot;;</string>
+      </property>
+      <property name="text">
+       <string>0</string>
+      </property>
+     </widget>
+    </item>
+    <item row="3" column="4">
+     <widget class="QLineEdit" name="lblRegG29">
+      <property name="enabled">
+       <bool>false</bool>
+      </property>
+      <property name="toolTip">
+       <string>G28</string>
+      </property>
+      <property name="styleSheet">
+       <string notr="true">font: 12pt &quot;Consolas&quot;;</string>
+      </property>
+      <property name="text">
+       <string>0</string>
+      </property>
+     </widget>
+    </item>
+    <item row="3" column="3">
+     <widget class="QLineEdit" name="lblRegG28">
+      <property name="enabled">
+       <bool>false</bool>
+      </property>
+      <property name="toolTip">
+       <string>G27</string>
+      </property>
+      <property name="styleSheet">
+       <string notr="true">font: 12pt &quot;Consolas&quot;;</string>
+      </property>
+      <property name="text">
+       <string>0</string>
+      </property>
+     </widget>
+    </item>
+    <item row="1" column="1">
+     <widget class="QLineEdit" name="lblRegG10">
+      <property name="enabled">
+       <bool>false</bool>
+      </property>
+      <property name="toolTip">
+       <string>G9</string>
       </property>
       <property name="styleSheet">
        <string notr="true">font: 12pt &quot;Consolas&quot;;</string>
@@ -1123,13 +1267,13 @@
       </property>
      </widget>
     </item>
-    <item row="2" column="2">
-     <widget class="QLineEdit" name="lblRegG19">
+    <item row="1" column="6">
+     <widget class="QLineEdit" name="lblRegG15">
       <property name="enabled">
        <bool>false</bool>
       </property>
       <property name="toolTip">
-       <string>G18</string>
+       <string>G14</string>
       </property>
       <property name="styleSheet">
        <string notr="true">font: 12pt &quot;Consolas&quot;;</string>
@@ -1139,13 +1283,29 @@
       </property>
      </widget>
     </item>
-    <item row="2" column="3">
-     <widget class="QLineEdit" name="lblRegG20">
+    <item row="1" column="2">
+     <widget class="QLineEdit" name="lblRegG11">
       <property name="enabled">
        <bool>false</bool>
       </property>
       <property name="toolTip">
-       <string>G19</string>
+       <string>G10</string>
+      </property>
+      <property name="styleSheet">
+       <string notr="true">font: 12pt &quot;Consolas&quot;;</string>
+      </property>
+      <property name="text">
+       <string>0</string>
+      </property>
+     </widget>
+    </item>
+    <item row="1" column="7">
+     <widget class="QLineEdit" name="lblRegG16">
+      <property name="enabled">
+       <bool>false</bool>
+      </property>
+      <property name="toolTip">
+       <string>G15</string>
       </property>
       <property name="styleSheet">
        <string notr="true">font: 12pt &quot;Consolas&quot;;</string>
@@ -1171,173 +1331,13 @@
       </property>
      </widget>
     </item>
-    <item row="2" column="5">
-     <widget class="QLineEdit" name="lblRegG22">
+    <item row="0" column="4">
+     <widget class="QLineEdit" name="lblRegG5">
       <property name="enabled">
        <bool>false</bool>
       </property>
       <property name="toolTip">
-       <string>G21</string>
-      </property>
-      <property name="styleSheet">
-       <string notr="true">font: 12pt &quot;Consolas&quot;;</string>
-      </property>
-      <property name="text">
-       <string>0</string>
-      </property>
-     </widget>
-    </item>
-    <item row="2" column="6">
-     <widget class="QLineEdit" name="lblRegG23">
-      <property name="enabled">
-       <bool>false</bool>
-      </property>
-      <property name="toolTip">
-       <string>G22</string>
-      </property>
-      <property name="styleSheet">
-       <string notr="true">font: 12pt &quot;Consolas&quot;;</string>
-      </property>
-      <property name="text">
-       <string>0</string>
-      </property>
-     </widget>
-    </item>
-    <item row="2" column="7">
-     <widget class="QLineEdit" name="lblRegG24">
-      <property name="enabled">
-       <bool>false</bool>
-      </property>
-      <property name="toolTip">
-       <string>G23</string>
-      </property>
-      <property name="styleSheet">
-       <string notr="true">font: 12pt &quot;Consolas&quot;;</string>
-      </property>
-      <property name="text">
-       <string>0</string>
-      </property>
-     </widget>
-    </item>
-    <item row="3" column="0">
-     <widget class="QLineEdit" name="lblRegG25">
-      <property name="enabled">
-       <bool>false</bool>
-      </property>
-      <property name="toolTip">
-       <string>G24</string>
-      </property>
-      <property name="styleSheet">
-       <string notr="true">font: 12pt &quot;Consolas&quot;;</string>
-      </property>
-      <property name="text">
-       <string>0</string>
-      </property>
-     </widget>
-    </item>
-    <item row="3" column="1">
-     <widget class="QLineEdit" name="lblRegG26">
-      <property name="enabled">
-       <bool>false</bool>
-      </property>
-      <property name="toolTip">
-       <string>G25</string>
-      </property>
-      <property name="styleSheet">
-       <string notr="true">font: 12pt &quot;Consolas&quot;;</string>
-      </property>
-      <property name="text">
-       <string>0</string>
-      </property>
-     </widget>
-    </item>
-    <item row="3" column="2">
-     <widget class="QLineEdit" name="lblRegG27">
-      <property name="enabled">
-       <bool>false</bool>
-      </property>
-      <property name="toolTip">
-       <string>G26</string>
-      </property>
-      <property name="styleSheet">
-       <string notr="true">font: 12pt &quot;Consolas&quot;;</string>
-      </property>
-      <property name="text">
-       <string>0</string>
-      </property>
-     </widget>
-    </item>
-    <item row="3" column="3">
-     <widget class="QLineEdit" name="lblRegG28">
-      <property name="enabled">
-       <bool>false</bool>
-      </property>
-      <property name="toolTip">
-       <string>G27</string>
-      </property>
-      <property name="styleSheet">
-       <string notr="true">font: 12pt &quot;Consolas&quot;;</string>
-      </property>
-      <property name="text">
-       <string>0</string>
-      </property>
-     </widget>
-    </item>
-    <item row="3" column="4">
-     <widget class="QLineEdit" name="lblRegG29">
-      <property name="enabled">
-       <bool>false</bool>
-      </property>
-      <property name="toolTip">
-       <string>G28</string>
-      </property>
-      <property name="styleSheet">
-       <string notr="true">font: 12pt &quot;Consolas&quot;;</string>
-      </property>
-      <property name="text">
-       <string>0</string>
-      </property>
-     </widget>
-    </item>
-    <item row="3" column="5">
-     <widget class="QLineEdit" name="lblRegG30">
-      <property name="enabled">
-       <bool>false</bool>
-      </property>
-      <property name="toolTip">
-       <string>G29</string>
-      </property>
-      <property name="styleSheet">
-       <string notr="true">font: 12pt &quot;Consolas&quot;;</string>
-      </property>
-      <property name="text">
-       <string>0</string>
-      </property>
-     </widget>
-    </item>
-    <item row="3" column="6">
-     <widget class="QLineEdit" name="lblRegG31">
-      <property name="enabled">
-       <bool>false</bool>
-      </property>
-      <property name="toolTip">
-       <string>G30</string>
-      </property>
-      <property name="styleSheet">
-       <string notr="true">font: 12pt &quot;Consolas&quot;;</string>
-      </property>
-      <property name="text">
-       <string>0</string>
-      </property>
-     </widget>
-    </item>
-    <item row="3" column="7">
-     <widget class="QLineEdit" name="lblRegG32">
-      <property name="enabled">
-       <bool>false</bool>
-      </property>
-      <property name="toolTip">
-       <string>G31</string>
+       <string>G4</string>
       </property>
       <property name="styleSheet">
        <string notr="true">font: 12pt &quot;Consolas&quot;;</string>
@@ -1352,10 +1352,10 @@
   <widget class="QWidget" name="horizontalLayoutWidget_3">
    <property name="geometry">
     <rect>
-     <x>890</x>
-     <y>10</y>
+     <x>1300</x>
+     <y>0</y>
      <width>341</width>
-     <height>41</height>
+     <height>38</height>
     </rect>
    </property>
    <layout class="QHBoxLayout" name="horizontalLayout_2">
@@ -1372,7 +1372,6 @@
        <font>
         <family>Consolas</family>
         <pointsize>12</pointsize>
-        <weight>75</weight>
         <italic>false</italic>
         <bold>true</bold>
        </font>
@@ -1385,7 +1384,7 @@ color: #ffff00</string>
        <string>NOT PROGRAMMED</string>
       </property>
       <property name="alignment">
-       <set>Qt::AlignCenter</set>
+       <set>Qt::AlignmentFlag::AlignCenter</set>
       </property>
       <property name="wordWrap">
        <bool>true</bool>
@@ -1398,9 +1397,9 @@ color: #ffff00</string>
    <property name="geometry">
     <rect>
      <x>20</x>
-     <y>30</y>
+     <y>10</y>
      <width>172</width>
-     <height>21</height>
+     <height>31</height>
     </rect>
    </property>
    <property name="styleSheet">
@@ -1410,48 +1409,140 @@ color: #ffff00</string>
     <string>MEMORY VIEW</string>
    </property>
   </widget>
-  <widget class="QCommandLinkButton" name="btnStep">
+  <widget class="VideoWidget" name="videoLabel">
+   <property name="geometry">
+    <rect>
+     <x>1130</x>
+     <y>50</y>
+     <width>512</width>
+     <height>512</height>
+    </rect>
+   </property>
+   <property name="styleSheet">
+    <string notr="true">background-color: #000000;</string>
+   </property>
+   <property name="text">
+    <string/>
+   </property>
+  </widget>
+  <widget class="QWidget" name="horizontalLayoutWidget_4">
    <property name="geometry">
     <rect>
      <x>20</x>
-     <y>640</y>
-     <width>168</width>
+     <y>930</y>
+     <width>961</width>
      <height>41</height>
     </rect>
    </property>
-   <property name="text">
-    <string>Step</string>
-   </property>
+   <layout class="QHBoxLayout" name="horizontalLayout_4">
+    <item>
+     <widget class="QCommandLinkButton" name="btnStep">
+      <property name="text">
+       <string>Step</string>
+      </property>
+     </widget>
+    </item>
+    <item>
+     <widget class="QCommandLinkButton" name="btnRunPause">
+      <property name="text">
+       <string>Run</string>
+      </property>
+     </widget>
+    </item>
+    <item>
+     <widget class="QSpinBox" name="spinBoxRunDelay">
+      <property name="font">
+       <font/>
+      </property>
+      <property name="suffix">
+       <string> ms</string>
+      </property>
+      <property name="minimum">
+       <number>10</number>
+      </property>
+      <property name="maximum">
+       <number>5000</number>
+      </property>
+      <property name="value">
+       <number>10</number>
+      </property>
+     </widget>
+    </item>
+    <item>
+     <spacer name="horizontalSpacer">
+      <property name="orientation">
+       <enum>Qt::Orientation::Horizontal</enum>
+      </property>
+      <property name="sizeType">
+       <enum>QSizePolicy::Policy::Preferred</enum>
+      </property>
+      <property name="sizeHint" stdset="0">
+       <size>
+        <width>40</width>
+        <height>20</height>
+       </size>
+      </property>
+     </spacer>
+    </item>
+    <item>
+     <widget class="QLabel" name="lblInstruction">
+      <property name="font">
+       <font>
+        <family>Consolas</family>
+        <pointsize>12</pointsize>
+        <italic>false</italic>
+        <bold>true</bold>
+       </font>
+      </property>
+      <property name="styleSheet">
+       <string notr="true">background: #000000;
+color: #00ff00</string>
+      </property>
+      <property name="text">
+       <string/>
+      </property>
+      <property name="alignment">
+       <set>Qt::AlignmentFlag::AlignCenter</set>
+      </property>
+      <property name="wordWrap">
+       <bool>true</bool>
+      </property>
+     </widget>
+    </item>
+   </layout>
   </widget>
-  <widget class="QLabel" name="lblInstruction">
+  <widget class="QTableWidget" name="tableStack">
    <property name="geometry">
     <rect>
-     <x>140</x>
-     <y>640</y>
-     <width>331</width>
-     <height>39</height>
+     <x>20</x>
+     <y>180</y>
+     <width>1071</width>
+     <height>381</height>
+    </rect>
+   </property>
+  </widget>
+  <widget class="QCheckBox" name="checkHexReg">
+   <property name="enabled">
+    <bool>true</bool>
+   </property>
+   <property name="geometry">
+    <rect>
+     <x>20</x>
+     <y>570</y>
+     <width>51</width>
+     <height>25</height>
     </rect>
    </property>
    <property name="font">
     <font>
      <family>Consolas</family>
      <pointsize>12</pointsize>
-     <weight>75</weight>
-     <italic>false</italic>
-     <bold>true</bold>
     </font>
    </property>
-   <property name="styleSheet">
-    <string notr="true">background: #000000;
-color: #00ff00</string>
-   </property>
    <property name="text">
-    <string/>
+    <string>HEX</string>
    </property>
-   <property name="alignment">
-    <set>Qt::AlignCenter</set>
-   </property>
-   <property name="wordWrap">
+   <property name="checked">
     <bool>true</bool>
    </property>
   </widget>
@@ -1461,6 +1552,11 @@ color: #00ff00</string>
    <class>MemoryWidget</class>
    <extends>QLabel</extends>
    <header>memory_widget.h</header>
+  </customwidget>
+  <customwidget>
+   <class>VideoWidget</class>
+   <extends>QLabel</extends>
+   <header>video_widget.h</header>
   </customwidget>
  </customwidgets>
  <resources/>

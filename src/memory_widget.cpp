@@ -20,7 +20,6 @@ void MemoryWidget::paintEvent(QPaintEvent* event)
     const QRgb externalColor = 0xffffff;
     const QRgb textColor = 0xff00ff;
     const QRgb dataColor = 0x00ffff;
-    const QRgb vmemColor = 0xffff00;
     const QRgb stackColor = 0x00ff00;
     const QFont mFont("Consolas", 12, QFont::Bold, false);
    
@@ -31,7 +30,6 @@ void MemoryWidget::paintEvent(QPaintEvent* event)
 
     int textX0 = 0;
     int dataX0 = 0;
-    int vmemX0 = 0;
 
     QPen p_external(QColor::fromRgb(externalColor));
     p_external.setWidth(penWidth);
@@ -46,6 +44,8 @@ void MemoryWidget::paintEvent(QPaintEvent* event)
 
     if (!_emulator) return;
 
+    int renderMemorySize = _emulator->MemoryTotalSize() - _emulator->MemoryVMemSize();
+
     paintX0 += penWidth;
     paintY0 += penWidth;
     paintWidth -= paintX0;
@@ -56,7 +56,7 @@ void MemoryWidget::paintEvent(QPaintEvent* event)
     
     painter.setPen(p_text);
 
-    float textRatio = static_cast<float>(_emulator->MemoryTextSize()) / static_cast<float>(_emulator->MemoryTotalSize());
+    float textRatio = static_cast<float>(_emulator->MemoryTextSize()) / static_cast<float>(renderMemorySize);
     int textSegmentWidth = static_cast<int>(textRatio * paintWidth);
 
     painter.drawText(paintX0, addressOffset,
@@ -71,7 +71,7 @@ void MemoryWidget::paintEvent(QPaintEvent* event)
     p_data.setWidth(penWidth);
     painter.setPen(p_data);
 
-    float dataRatio = static_cast<float>(_emulator->MemoryDataSize()) / static_cast<float>(_emulator->MemoryTotalSize());
+    float dataRatio = static_cast<float>(_emulator->MemoryDataSize()) / static_cast<float>(renderMemorySize);
     int dataSegmentWidth = static_cast<int>(dataRatio * paintWidth);
     painter.drawText(paintX0 - penWidth, addressOffset,
         "0x" + QString("%1").arg(_emulator->MemoryDataBase(), 5, 16, QChar('0')).toUpper());
@@ -95,23 +95,10 @@ void MemoryWidget::paintEvent(QPaintEvent* event)
     dataX0 = paintX0;
     paintX0 += (dataSegmentWidth + penWidth);
 
-    QPen p_vmem(QColor::fromRgb(vmemColor));
-    p_vmem.setWidth(penWidth);
-    painter.setPen(p_vmem);
-
-    float vmemRatio = static_cast<float>(_emulator->MemoryVMemSize()) / static_cast<float>(_emulator->MemoryTotalSize());
-    int vmemSegmentWidth = static_cast<int>(vmemRatio * paintWidth);
-    painter.drawText(paintX0 - penWidth, addressOffset,
-        "0x" + QString("%1").arg(_emulator->MemoryVMemBase(), 5, 16, QChar('0')).toUpper());
-    painter.drawText(paintX0, paintHeight + paintY0 + addressOffset, "VMEM");
-    painter.drawRect(paintX0, paintY0, vmemSegmentWidth, paintHeight);
-
-    vmemX0 = paintX0;
-
     painter.setPen(p_external);
 
-    QString memorySize = "0x" + QString("%1").arg(_emulator->MemoryTotalSize(), 5, 16, QChar('0')).toUpper();
-    painter.drawText(paintWidth - 55, addressOffset, memorySize);
+    QString memorySize = "0x" + QString("%1").arg(renderMemorySize, 5, 16, QChar('0')).toUpper();
+    painter.drawText(paintWidth - 60, addressOffset, memorySize);
 
     float elfTextRatio = 1.0f - (static_cast<float>(_emulator->MemoryTextFree() / static_cast<float>(_emulator->MemoryTextSize())));
     float elfTextSize = (elfTextRatio * _emulator->MemoryTextSize());
@@ -139,5 +126,4 @@ void MemoryWidget::paintEvent(QPaintEvent* event)
         .arg(static_cast<float>(_emulator->MemoryDataSize()) / 1024.f, 0, 'f', 2)
         .arg(static_cast<float>(_emulator->MemoryStackSize()) / 1024.f, 0, 'f', 2)
     );
-
 }

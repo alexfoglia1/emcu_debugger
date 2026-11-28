@@ -31,6 +31,8 @@ public:
 	uint32_t MemoryDataFree();
 	uint32_t MemoryTextFree();
 
+	uint32_t MemoryGetVMemAt(uint8_t x, uint8_t y);
+
 	emem_prog_err_t LoadElf();
 
 	uint32_t CpuPC();
@@ -42,7 +44,9 @@ public:
 	QString CpuDisassembleInstruction();
 
 	ecpu_errcode_t CpuStep();
-
+signals:
+	void stackPush(uint32_t data_address, uint32_t value);
+	void stackPop();
 
 private:
 	uint8_t* _memory;

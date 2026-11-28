@@ -30,9 +30,8 @@ set(SOURCES
     src/video_widget.cpp
 
     src/ui/emulator.ui
-    src/ui/stack.ui
-    src/ui/vmem.ui
 )
+
 
 add_executable(EasyMCUEmulator ${SOURCES})
 target_include_directories(EasyMCUEmulator PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src/include")
@@ -41,13 +40,13 @@ target_include_directories(EasyMCUEmulator PRIVATE
 )
 if(WIN32)
     add_custom_command(TARGET EasyMCUEmulator POST_BUILD
-        COMMAND ${CMAKE_COMMAND} -E copy_if_different "C:/Users/alex1/git/EasyMCU/build/Debug/EasyMCU.dll" "$<TARGET_FILE_DIR:EasyMCUEmulator>"
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different "C:/Users/alex1/git/EasyMCU/build/$<CONFIG>/EasyMCU.dll" "$<TARGET_FILE_DIR:EasyMCUEmulator>"
         VERBATIM)
 endif()
 set_property(TARGET EasyMCUEmulator PROPERTY AUTOUIC_SEARCH_PATHS "${CMAKE_CURRENT_SOURCE_DIR}/src/ui")
 target_link_libraries(EasyMCUEmulator PRIVATE
     Qt5::Core
     Qt5::Gui
-    Qt5::Widgets
-    "C:/Users/alex1/git/EasyMCU/build/Debug/EasyMCU.lib"
+    Qt5::Widgets 
+    "C:/Users/alex1/git/EasyMCU/build/$<CONFIG>/EasyMCU.lib"
 )

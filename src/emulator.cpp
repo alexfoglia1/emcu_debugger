@@ -7,10 +7,14 @@
 Emulator::Emulator()
 {
 	_memory = reinterpret_cast<uint8_t*>(malloc(TOTAL()));
-	memset(_memory, 0x00, TOTAL());
 
-	cpu_init();
-	mem_init(_memory);
+	if (_memory)
+	{
+		memset(_memory, 0x00, TOTAL());
+
+		cpu_init();
+		mem_init(_memory);
+	}
 }
 
 uint32_t Emulator::MemoryDataSize()
@@ -43,6 +47,14 @@ uint32_t Emulator::MemoryStackSize()
 	mem_read_elf_hdr(&elf);
 
 	return elf.stack_size;
+}
+
+uint32_t Emulator::MemoryHeapSize()
+{
+	emem_map_t map;
+	mem_read_map(&map);
+
+	return map.heap.size;
 }
 
 uint32_t Emulator::MemoryTotalSize()
@@ -85,6 +97,14 @@ uint32_t Emulator::MemoryStackBase()
 	return map.stack.base;
 }
 
+uint32_t Emulator::MemoryHeapBase()
+{
+	emem_map_t map;
+	mem_read_map(&map);
+
+	return map.heap.base;
+}
+
 uint32_t Emulator::MemoryDataFree()
 {
 	emem_elf_hdr_t elf;
@@ -99,6 +119,22 @@ uint32_t Emulator::MemoryTextFree()
 	mem_read_elf_hdr(&elf);
 
 	return MemoryTextSize() + elf.data_size - elf.elf_size;
+}
+
+uint32_t Emulator::MemoryStackFree()
+{
+	emem_map_t map;
+	mem_read_map(&map);
+
+	return map.stack.size - CpuSP();
+}
+
+uint32_t Emulator::MemoryHeapFree()
+{
+	emem_map_t map;
+	mem_read_map(&map);
+
+	return map.heap.free;
 }
 
 uint32_t Emulator::MemoryGetVMemAt(uint8_t x, uint8_t y)
@@ -183,6 +219,9 @@ ecpu_errcode_t Emulator::CpuStep()
 	ecpu_reg_file_t reg_km1;
 	cpu_read_reg_file(&reg_km1);
 
+	emem_map_t mem_km1;
+	mem_read_map(&mem_km1);
+
 	fetch();
 	decode();
 	execute();
@@ -190,11 +229,11 @@ ecpu_errcode_t Emulator::CpuStep()
 	ecpu_reg_file_t reg;
 	cpu_read_reg_file(&reg);
 
+	emem_map_t mem;
+	mem_read_map(&mem);
+
 	if (reg.sp > reg_km1.sp)
 	{
-		emem_map_t mem;
-		mem_read_map(&mem);
-
 		/** Pushed to stack **/
 		emit stackPush(mem.stack.base + reg.sp - sizeof(uint32_t), *reinterpret_cast<uint32_t*>(stack(reg.sp - sizeof(uint32_t))));
 	}
@@ -205,6 +244,30 @@ ecpu_errcode_t Emulator::CpuStep()
 
 		/** Popped from stack **/
 		emit stackPop();
+	}
+
+	if (mem_km1.heap.free != mem.heap.free)
+	{
+		emit heapUpdate();
+
+		uint32_t heap_highest = mem_heap_highest_address();
+		uint32_t* heap_map = new uint32_t[heap_highest];
+		mem_read_heap_map(heap_map, heap_highest);
+
+		emem_map_t mem;
+		mem_read_map(&mem);
+
+		uint32_t heap_usage = 0;
+		for (int i = 0; i < heap_highest; i++)
+		{
+			if (heap_map[i] != 0xFFFFFFFF && heap_map[i] > 0)
+			{
+				heap_usage += heap_map[i];
+				emit heapUpdateAddress(mem.heap.base + i, heap_map[i], mem.heap.size - heap_usage);
+			}
+		}
+
+		delete[] heap_map;
 	}
 
 	return static_cast<ecpu_errcode_t>(reg.error);
@@ -253,13 +316,13 @@ QString Emulator::CpuDisassembleInstruction()
 		current->opcode == JLT)
 	{
 		/** Only op1 is immediate **/
-		op2 = reg_to_asm(current->op2.Reg.reg_type, current->op2.Reg.reg_number);
-		op3 = reg_to_asm(current->op3.Reg.reg_type, current->op3.Reg.reg_number);
+		op2 = reg_to_asm(current->op2.Reg.reg_ra, current->op2.Reg.reg_type, current->op2.Reg.reg_number);
+		op3 = reg_to_asm(current->op3.Reg.reg_ra, current->op3.Reg.reg_type, current->op3.Reg.reg_number);
 	}
 	else if (current->opcode == LIM)
 	{
 		/** Only op2 is immediate, op3 unused **/
-		op1 = reg_to_asm(current->op1.Reg.reg_type, current->op1.Reg.reg_number);
+		op1 = reg_to_asm(current->op1.Reg.reg_ra, current->op1.Reg.reg_type, current->op1.Reg.reg_number);
 		op3 = "";
 	}
 	else if (current->opcode == NOT ||
@@ -273,8 +336,8 @@ QString Emulator::CpuDisassembleInstruction()
 	{
 		/** Only op3 is immediate (unused) **/
 		op3 = "";
-		op1 = reg_to_asm(current->op1.Reg.reg_type, current->op1.Reg.reg_number);
-		op2 = reg_to_asm(current->op2.Reg.reg_type, current->op2.Reg.reg_number);
+		op1 = reg_to_asm(current->op1.Reg.reg_ra, current->op1.Reg.reg_type, current->op1.Reg.reg_number);
+		op2 = reg_to_asm(current->op2.Reg.reg_ra, current->op2.Reg.reg_type, current->op2.Reg.reg_number);
 	}
 	else if (current->opcode == SUM ||
 		current->opcode == SUB ||
@@ -287,16 +350,23 @@ QString Emulator::CpuDisassembleInstruction()
 		current->opcode == NND)
 	{
 		/** All operands are registers **/
-		op1 = reg_to_asm(current->op1.Reg.reg_type, current->op1.Reg.reg_number);
-		op2 = reg_to_asm(current->op2.Reg.reg_type, current->op2.Reg.reg_number);
-		op3 = reg_to_asm(current->op3.Reg.reg_type, current->op3.Reg.reg_number);
+		op1 = reg_to_asm(current->op1.Reg.reg_ra, current->op1.Reg.reg_type, current->op1.Reg.reg_number);
+		op2 = reg_to_asm(current->op2.Reg.reg_ra, current->op2.Reg.reg_type, current->op2.Reg.reg_number);
+		op3 = reg_to_asm(current->op3.Reg.reg_ra, current->op3.Reg.reg_type, current->op3.Reg.reg_number);
 	}
 	else if (current->opcode == PSH ||
-		current->opcode == POP)
+			 current->opcode == POP ||
+			 current->opcode == MFR)
 	{
 		/** Only op2 and op3 are immediate (unused) **/
-		op1 = reg_to_asm(current->op1.Reg.reg_type, current->op1.Reg.reg_number);
+		op1 = reg_to_asm(current->op1.Reg.reg_ra, current->op1.Reg.reg_type, current->op1.Reg.reg_number);
 		op2 = "";
+		op3 = "";
+	}
+	else if (current->opcode == MAL)
+	{
+		/** op1 is register, op2 immediate, op3 unused **/
+		op1 = reg_to_asm(current->op1.Reg.reg_ra, current->op1.Reg.reg_type, current->op1.Reg.reg_number);
 		op3 = "";
 	}
 	else
@@ -310,9 +380,9 @@ QString Emulator::CpuDisassembleInstruction()
 	return QString("%1 %2 %3 %4").arg(mnemonic).arg(op1).arg(op2).arg(op3);
 }
 
-QString Emulator::reg_to_asm(uint32_t type, uint32_t number)
+QString Emulator::reg_to_asm(uint32_t is_ra, uint32_t type, uint32_t number)
 {
-	return QString("%1%2").arg(type == 0 ? "L" : type == 1 ? "G" : "E").arg(number);
+	return is_ra ? "RA" : QString("%1%2").arg(type == 0 ? "L" : type == 1 ? "G" : "E").arg(number);
 }
 
 
@@ -503,8 +573,109 @@ emem_prog_err_t Emulator::example_program()
 	program[28].opcode = SYS;
 	program[28].op1.Val = 0x00;
 
+	// PSH RA
+	program[29].opcode = PSH;
+	program[29].op1.Reg.reg_ra = 1;
+
+	// JAL heap_test
+	program[30].opcode = JAL;
+	program[30].op1.Val = 40 * sizeof(ecpu_instr_t);
+
+	// POP RA
+	program[31].opcode = POP;
+	program[31].op1.Reg.reg_ra = 1;
+
 	// RET (return to caller)
-	program[29].opcode = RET;
+	program[32].opcode = RET;
+
+	// Function heap_test()
+	// MAL L16 32
+	program[40].opcode = MAL;
+	program[40].op1.Reg.reg_number = 16;
+	program[40].op1.Reg.reg_type = 0;
+	program[40].op2.Val = 32;
+
+	// MAL L17 16
+	program[41].opcode = MAL;
+	program[41].op1.Reg.reg_number = 17;
+	program[41].op1.Reg.reg_type = 0;
+	program[41].op2.Val = 16;
+
+	// MAL L18 64
+	program[42].opcode = MAL;
+	program[42].op1.Reg.reg_number = 18;
+	program[42].op1.Reg.reg_type = 0;
+	program[42].op2.Val = 64;
+
+	// FREE L17
+	program[43].opcode = MFR;
+	program[43].op1.Reg.reg_number = 17;
+	program[43].op1.Reg.reg_type = 0;
+
+	// FREE L16
+	program[44].opcode = MFR;
+	program[44].op1.Reg.reg_number = 16;
+	program[44].op1.Reg.reg_type = 0;
+
+	// FREE L18
+	program[45].opcode = MFR;
+	program[45].op1.Reg.reg_number = 18;
+	program[45].op1.Reg.reg_type = 0;
+
+	// TEST ERRORS
+	// LIM L20 0
+	program[46].opcode = LIM;
+	program[46].op1.Reg.reg_number = 20;
+	program[46].op1.Reg.reg_type = 0;
+	program[46].op2.Val = 0;
+
+	// DIV L1 L1 L20
+	program[47].opcode = DIV;
+	program[47].op1.Reg.reg_number = 0x01;
+	program[47].op1.Reg.reg_type   = 0x00;
+	program[47].op2.Reg.reg_number = 0x01;
+	program[47].op2.Reg.reg_type   = 0x00;
+	program[47].op3.Reg.reg_number = 20;
+	program[47].op3.Reg.reg_type   = 0;
+
+	// LIM L21 max int32
+	program[48].opcode = LIM;
+	program[48].op1.Reg.reg_number = 21;
+	program[48].op1.Reg.reg_type = 0;
+	program[48].op2.Val = INT32_MAX;
+
+	// LIM L22 min int32
+	program[49].opcode = LIM;
+	program[49].op1.Reg.reg_number = 22;
+	program[49].op1.Reg.reg_type = 0;
+	program[49].op2.Val = INT32_MIN;
+
+	// LIM L23 1
+	program[50].opcode = LIM;
+	program[50].op1.Reg.reg_number = 23;
+	program[50].op1.Reg.reg_type = 0;
+	program[50].op2.Val = 1;
+
+	// SUM L21 L21 L23
+	program[51].opcode = SUM;
+	program[51].op1.Reg.reg_number = 21;
+	program[51].op1.Reg.reg_type = 0x00;
+	program[51].op2.Reg.reg_number = 21;
+	program[51].op2.Reg.reg_type = 0x00;
+	program[51].op3.Reg.reg_number = 23;
+	program[51].op3.Reg.reg_type = 0;
+
+	// SUB L22 L22 L23
+	program[52].opcode = SUB;
+	program[52].op1.Reg.reg_number = 22;
+	program[52].op1.Reg.reg_type = 0x00;
+	program[52].op2.Reg.reg_number = 22;
+	program[52].op2.Reg.reg_type = 0x00;
+	program[52].op3.Reg.reg_number = 23;
+	program[52].op3.Reg.reg_type = 0;
+
+	// RET (return to caller)
+	program[53].opcode = RET;
 
 	emem_elf_hdr_t my_elf;
 

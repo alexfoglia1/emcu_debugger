@@ -21,6 +21,8 @@ void MemoryWidget::paintEvent(QPaintEvent* event)
     const QRgb textColor = 0xff00ff;
     const QRgb dataColor = 0x00ffff;
     const QRgb stackColor = 0x00ff00;
+    const QRgb heapColor = 0xffff00;
+
     const QFont mFont("Consolas", 12, QFont::Bold, false);
    
     painter.setFont(mFont);
@@ -78,19 +80,39 @@ void MemoryWidget::paintEvent(QPaintEvent* event)
     painter.drawText(paintX0, paintHeight + paintY0 + addressOffset, "DATA");
     painter.drawRect(paintX0, paintY0, dataSegmentWidth, paintHeight);
 
-    QPen p_stack(QColor::fromRgb(stackColor));
-    p_stack.setWidth(penWidth);
-    painter.setPen(p_stack);
+    if (_emulator->MemoryStackSize())
+    {
+        QPen p_stack(QColor::fromRgb(stackColor));
+        p_stack.setWidth(penWidth);
+        painter.setPen(p_stack);
 
-    float stackRatio = static_cast<float>(_emulator->MemoryStackSize()) / static_cast<float>(_emulator->MemoryDataSize());
-    float stackX0Ratio = static_cast<float>(_emulator->MemoryStackBase() - _emulator->MemoryDataBase()) / static_cast<float>(_emulator->MemoryDataSize());
-    int stackSegmentWidth = static_cast<int>(stackRatio * dataSegmentWidth);
-    int stackSegmentX0 = paintX0 + static_cast<int>(stackX0Ratio * dataSegmentWidth);
-    painter.drawText(stackSegmentX0 + stackSegmentWidth, paintY0 + addressOffset,
-        "0x" + QString("%1").arg(_emulator->MemoryStackBase(), 5, 16, QChar('0')).toUpper() + " - " + 
-        "0x" + QString("%1").arg(_emulator->MemoryStackBase() + _emulator->MemoryStackSize(), 5, 16, QChar('0')).toUpper());
-    painter.drawText(stackSegmentX0 + stackSegmentWidth, paintHeight + addressOffset, "STACK");
-    painter.drawRect(stackSegmentX0, paintY0, stackSegmentWidth, paintHeight);
+        float stackRatio = static_cast<float>(_emulator->MemoryStackSize()) / static_cast<float>(_emulator->MemoryDataSize());
+        float stackX0Ratio = static_cast<float>(_emulator->MemoryStackBase() - _emulator->MemoryDataBase()) / static_cast<float>(_emulator->MemoryDataSize());
+        int stackSegmentWidth = static_cast<int>(stackRatio * dataSegmentWidth);
+        int stackSegmentX0 = paintX0 + static_cast<int>(stackX0Ratio * dataSegmentWidth);
+        painter.drawText(stackSegmentX0 + stackSegmentWidth, paintY0 + addressOffset,
+            "0x" + QString("%1").arg(_emulator->MemoryStackBase(), 5, 16, QChar('0')).toUpper() + " - " +
+            "0x" + QString("%1").arg(_emulator->MemoryStackBase() + _emulator->MemoryStackSize(), 5, 16, QChar('0')).toUpper());
+        painter.drawText(stackSegmentX0 + stackSegmentWidth, paintHeight + addressOffset, "STACK");
+        painter.drawRect(stackSegmentX0, paintY0, stackSegmentWidth, paintHeight);
+    }
+
+    if (_emulator->MemoryHeapSize())
+    {
+        QPen p_heap(QColor::fromRgb(heapColor));
+        p_heap.setWidth(penWidth);
+        painter.setPen(p_heap);
+
+        float heapRatio = static_cast<float>(_emulator->MemoryHeapSize()) / static_cast<float>(_emulator->MemoryDataSize());
+        float heapX0Ratio = static_cast<float>(_emulator->MemoryHeapBase() - _emulator->MemoryDataBase()) / static_cast<float>(_emulator->MemoryDataSize());
+        int heapSegmentWidth = static_cast<int>(heapRatio * dataSegmentWidth);
+        int heapSegmentX0 = paintX0 + static_cast<int>(heapX0Ratio * dataSegmentWidth);
+        painter.drawText(heapSegmentX0 + heapSegmentWidth - 160, paintY0 + addressOffset,
+            "0x" + QString("%1").arg(_emulator->MemoryHeapBase(), 5, 16, QChar('0')).toUpper() + " - " +
+            "0x" + QString("%1").arg(_emulator->MemoryHeapBase() + _emulator->MemoryHeapSize(), 5, 16, QChar('0')).toUpper());
+        painter.drawText(heapSegmentX0 + heapSegmentWidth - 60, paintHeight + addressOffset, "HEAP");
+        painter.drawRect(heapSegmentX0, paintY0, heapSegmentWidth, paintHeight);
+    }
 
     dataX0 = paintX0;
     paintX0 += (dataSegmentWidth + penWidth);

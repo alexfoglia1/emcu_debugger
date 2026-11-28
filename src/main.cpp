@@ -21,6 +21,24 @@ static void setTextIfDifferent(QLineEdit* lineEdit, QString newText, int blinkDe
     }
 }
 
+static void initTableWidget(QTableWidget* widget, int columnCount, QStringList labels)
+{
+    widget->setColumnCount(columnCount);
+    widget->setHorizontalHeaderLabels(labels);
+    widget->setFont(QFont("Consolas", 12));
+    widget->setEditTriggers(QAbstractItemView::NoEditTriggers);
+    widget->verticalHeader()->setVisible(false);
+    widget->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
+    widget->setSelectionMode(QAbstractItemView::NoSelection);
+}
+
+static QString regToString(uint32_t value, bool hex)
+{
+    if (hex)
+        return QString("%1").arg(value, 8, 16, QChar('0')).toUpper();
+
+    return QString::number(static_cast<int32_t>(value));
+}
 
 int main(int argc, char* argv[])
 {
@@ -29,22 +47,8 @@ int main(int argc, char* argv[])
     Ui::emulator ui;
     ui.setupUi(&window);
 
-    ui.tableStack->setColumnCount(3);
-    ui.tableStack->setHorizontalHeaderLabels(
-        { "Address", "HEX", "DEC" });
-
-    ui.tableStack->setFont(QFont("Consolas", 12));
-
-    ui.tableStack->setEditTriggers(
-        QAbstractItemView::NoEditTriggers);
-
-    ui.tableStack->verticalHeader()->setVisible(false);
-
-    ui.tableStack->horizontalHeader()->setSectionResizeMode(
-        QHeaderView::Stretch);
-
-    ui.tableStack->setSelectionMode(
-        QAbstractItemView::NoSelection);
+    initTableWidget(ui.tableStack, 3, {"Address", "HEX", "Dec"});
+    initTableWidget(ui.tableHeap, 3, {"Address", "Size", "Free"});
 
     QLineEdit* lineEditLocals[32] =
     {
@@ -81,12 +85,11 @@ int main(int argc, char* argv[])
         ui.lblInstruction->setText(e->CpuDisassembleInstruction());
     });
 
-    QObject::connect(e, &Emulator::stackPush, [ui](uint32_t data_address, uint32_t value)
+    QObject::connect(e, &Emulator::stackPush, [ui](uint32_t address, uint32_t value)
     {
         ui.tableStack->insertRow(0);
-        /** Current address of stack pointer */
-        ui.tableStack->setItem(0, 0, new QTableWidgetItem("0x" + QString("%1").arg(data_address, 8, 16, QChar('0')).toUpper()));
 
+        ui.tableStack->setItem(0, 0, new QTableWidgetItem("0x" + QString("%1").arg(address, 8, 16, QChar('0')).toUpper()));
         ui.tableStack->setItem(0, 1, new QTableWidgetItem("0x" + QString("%1").arg(value, 8, 16, QChar('0')).toUpper()));
         ui.tableStack->setItem(0, 2, new QTableWidgetItem(QString::number(value)));
     });
@@ -97,6 +100,26 @@ int main(int argc, char* argv[])
             ui.tableStack->removeRow(0);
     });
 
+    QObject::connect(e, &Emulator::heapUpdate, [ui]()
+    {
+        ui.tableHeap->setRowCount(0);
+    });
+
+    QObject::connect(e, &Emulator::heapUpdateAddress,
+        [ui](uint32_t address,
+            uint32_t allocatedSize,
+            uint32_t available)
+    {
+        QString hexAddress = "0x" + QString("%1").arg(address, 8, 16, QChar('0')).toUpper();
+
+        int row = ui.tableHeap->rowCount();
+        ui.tableHeap->insertRow(row);
+
+        ui.tableHeap->setItem(row, 0, new QTableWidgetItem(hexAddress));
+        ui.tableHeap->setItem(row, 1,new QTableWidgetItem(QString::number(allocatedSize)));
+        ui.tableHeap->setItem(row, 2, new QTableWidgetItem(QString::number(available)));
+    });
+
     QObject::connect(ui.btnStep, &QCommandLinkButton::clicked, [ui, e, lineEditLocals, lineEditGlobals](bool)
     {
         ecpu_errcode_t err = e->CpuStep();
@@ -104,22 +127,33 @@ int main(int argc, char* argv[])
         ui.memoryLabel->repaint();
         ui.videoLabel->repaint();
 
-        ui.lblRegPC->setText(QString::number(e->CpuPC(), ui.checkHexReg->isChecked() ? 16 : 10).toUpper());
-        ui.lblRegRA->setText(QString::number(e->CpuRA(), ui.checkHexReg->isChecked() ? 16 : 10).toUpper());
-        ui.lblRegSP->setText(QString::number(e->CpuSP(), ui.checkHexReg->isChecked() ? 16 : 10).toUpper());
-        ui.lblRegError->setText(QString::number(e->CpuErr(), ui.checkHexReg->isChecked() ? 16 : 10).toUpper());
+        bool hex = ui.checkHexReg->isChecked();
+
+        ui.lblRegPC->setText(regToString(e->CpuPC(), hex));
+        ui.lblRegRA->setText(regToString(e->CpuRA(), hex));
+        ui.lblRegSP->setText(regToString(e->CpuSP(), hex));
+        ui.lblRegError->setText(regToString(e->CpuErr(), hex));
+
+        ui.checkErrZero->setChecked(static_cast<uint32_t>(err) & ERR_ZERO_INSTR);
+        ui.checkErrIllegal->setChecked(static_cast<uint32_t>(err) & ERR_ILLG_INSTR);
+        ui.checkErrMalformed->setChecked(static_cast<uint32_t>(err) & ERR_MLFM_INSTR);
+        ui.checkErrInvalidPtr->setChecked(static_cast<uint32_t>(err) & ERR_UNVALID_PTR);
+        ui.checkErrPCOutOfBounds->setChecked(static_cast<uint32_t>(err) & ERR_PC_OOB);
+        ui.checkErrRFOutOfBounds->setChecked(static_cast<uint32_t>(err) & ERR_RF_OOB);
+        ui.checkErrZeroDiv->setChecked(static_cast<uint32_t>(err) & ERR_ZERO_DIV);
+        ui.checkErrOverflow->setChecked(static_cast<uint32_t>(err) & ERR_OVERFLOW);
+        ui.checkErrUnderflow->setChecked(static_cast<uint32_t>(err) & ERR_UNDERFLOW);
 
         uint32_t locals[32];
         uint32_t globals[32];
 
-        e->CpuRegisters(Emulator::CpuRegister::LOCAL,  locals);
+        e->CpuRegisters(Emulator::CpuRegister::LOCAL, locals);
         e->CpuRegisters(Emulator::CpuRegister::GLOBAL, globals);
-
 
         for (uint8_t i = 0; i < 32; i++)
         {
-            setTextIfDifferent(lineEditLocals[i], QString::number(locals[i], ui.checkHexReg->isChecked() ? 16 : 10).toUpper(), ui.spinBoxRunDelay->value());
-            setTextIfDifferent(lineEditGlobals[i], QString::number(globals[i, ui.checkHexReg->isChecked() ? 16 : 10]).toUpper(), ui.spinBoxRunDelay->value());
+            setTextIfDifferent(lineEditLocals[i], regToString(locals[i], hex), ui.spinBoxRunDelay->value());
+            setTextIfDifferent(lineEditGlobals[i], regToString(globals[i], hex), ui.spinBoxRunDelay->value());
         }
 
         ui.lblInstruction->setText(e->CpuDisassembleInstruction());
@@ -153,7 +187,7 @@ int main(int argc, char* argv[])
 
     });
 
-    QObject::connect(ui.checkHexReg, &QCheckBox::stateChanged, [ui, e, lineEditLocals, lineEditGlobals](int isChecked)
+    QObject::connect(ui.checkHexReg, &QCheckBox::toggled, [=](bool isChecked)
     {
         uint32_t locals[32];
         uint32_t globals[32];
@@ -161,15 +195,15 @@ int main(int argc, char* argv[])
         e->CpuRegisters(Emulator::CpuRegister::LOCAL, locals);
         e->CpuRegisters(Emulator::CpuRegister::GLOBAL, globals);
 
-        ui.lblRegPC->setText(QString::number(e->CpuPC(), ui.checkHexReg->isChecked() ? 16 : 10).toUpper());
-        ui.lblRegRA->setText(QString::number(e->CpuRA(), ui.checkHexReg->isChecked() ? 16 : 10).toUpper());
-        ui.lblRegSP->setText(QString::number(e->CpuSP(), ui.checkHexReg->isChecked() ? 16 : 10).toUpper());
-        ui.lblRegError->setText(QString::number(e->CpuErr(), ui.checkHexReg->isChecked() ? 16 : 10).toUpper());
+        ui.lblRegPC->setText(regToString(e->CpuPC(), isChecked));
+        ui.lblRegRA->setText(regToString(e->CpuRA(), isChecked));
+        ui.lblRegSP->setText(regToString(e->CpuSP(), isChecked));
+        ui.lblRegError->setText(regToString(e->CpuErr(), isChecked));
 
         for (uint8_t i = 0; i < 32; i++)
         {
-            lineEditLocals[i]->setText(QString::number(locals[i],  isChecked ? 16 : 10).toUpper());
-            lineEditLocals[i]->setText(QString::number(globals[i], isChecked ? 16 : 10).toUpper());
+            lineEditLocals[i]->setText(regToString(locals[i], isChecked));
+            lineEditGlobals[i]->setText(regToString(globals[i], isChecked));
         }
     });
 

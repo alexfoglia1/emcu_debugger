@@ -165,7 +165,9 @@ const uint8_t* Emulator::MemoryGetVMemPtr()
 
 emem_prog_err_t Emulator::LoadElf(emem_elf_hdr_t* elf)
 {
-	return mem_program(elf);
+	emem_prog_err_t error = mem_program(elf);
+
+	return error;
 	//return example_program();
 }
 
@@ -277,6 +279,12 @@ ecpu_errcode_t Emulator::CpuStep()
 		}
 
 		delete[] heap_map;
+	}
+
+	if (mem.vmem.free == 0)
+	{
+		mem_vmem_set_dirty(false);
+		emit vsync();
 	}
 
 	return static_cast<ecpu_errcode_t>(reg.error);
@@ -393,7 +401,6 @@ QString Emulator::reg_to_asm(uint32_t is_ra, uint32_t type, uint32_t number)
 {
 	return is_ra ? "RA" : QString("%1%2").arg(type == 0 ? "L" : type == 1 ? "G" : "E").arg(number);
 }
-
 
 emem_prog_err_t Emulator::example_program()
 {

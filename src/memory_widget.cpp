@@ -9,6 +9,7 @@ MemoryWidget::MemoryWidget(QWidget* parent, Emulator* emulator)
 void MemoryWidget::AttachEmulator(Emulator* emulator)
 {
     _emulator = emulator;
+    update();
 }
 
 void MemoryWidget::paintEvent(QPaintEvent* event)

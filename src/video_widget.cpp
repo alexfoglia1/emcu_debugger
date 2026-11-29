@@ -9,6 +9,7 @@ VideoWidget::VideoWidget(QWidget* parent, Emulator* emulator)
 void VideoWidget::AttachEmulator(Emulator* emulator)
 {
     _emulator = emulator;
+    update();
 }
 
 void VideoWidget::paintEvent(QPaintEvent* event)

@@ -54,9 +54,11 @@ signals:
 	void stackPop();
 	void heapUpdate();
 	void heapUpdateAddress(uint32_t address, uint32_t allocatedSize, uint32_t available);
+	void vsync();
 
 private:
 	uint8_t* _memory;
+
 	emem_prog_err_t example_program();
 	QString reg_to_asm(uint32_t is_ra, uint32_t type, uint32_t number);
 };

@@ -1451,6 +1451,13 @@ color: #ffff00</string>
      </widget>
     </item>
     <item>
+     <widget class="QCommandLinkButton" name="btnRunFast">
+      <property name="text">
+       <string>Run Fast</string>
+      </property>
+     </widget>
+    </item>
+    <item>
      <widget class="QSpinBox" name="spinBoxRunDelay">
       <property name="font">
        <font/>

@@ -246,6 +246,15 @@ int main(int argc, char* argv[])
     });
 
     QTimer* runTimer = new QTimer();
+    QTimer* runFast = new QTimer();
+    
+    runFast->setSingleShot(false);
+    runFast->setInterval(0);
+    QObject::connect(runFast, &QTimer::timeout, [ui, e]()
+    {
+        e->CpuStep();
+        ui.videoLabel->repaint();
+    });
 
     runTimer->setSingleShot(false);
     QObject::connect(runTimer, &QTimer::timeout, [ui]()
@@ -271,6 +280,12 @@ int main(int argc, char* argv[])
             ui.spinBoxRunDelay->setEnabled(false);
         }
 
+    });
+
+    QObject::connect(ui.btnRunFast, &QCommandLinkButton::clicked, [ui, runFast]()
+    {
+        runFast->start();
+        ui.videoLabel->repaint();
     });
 
     QObject::connect(ui.checkHexReg, &QCheckBox::toggled, [=](bool isChecked)

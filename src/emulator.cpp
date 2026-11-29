@@ -155,6 +155,14 @@ uint32_t Emulator::MemoryGetVMemAt(uint8_t x, uint8_t y)
 	return px;
 }
 
+const uint8_t* Emulator::MemoryGetVMemPtr()
+{
+	emem_map_t map;
+	mem_read_map(&map);
+
+	return map.vmem.segment;
+}
+
 emem_prog_err_t Emulator::LoadElf(emem_elf_hdr_t* elf)
 {
 	return mem_program(elf);

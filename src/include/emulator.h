@@ -36,6 +36,7 @@ public:
 	uint32_t MemoryHeapFree();
 
 	uint32_t MemoryGetVMemAt(uint8_t x, uint8_t y);
+	const uint8_t* MemoryGetVMemPtr(); // Solo perchè per disegnare sennò ci vuole 20 anni
 
 	emem_prog_err_t LoadElf(emem_elf_hdr_t* hdr);
 

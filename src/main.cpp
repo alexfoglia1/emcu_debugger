@@ -285,7 +285,6 @@ int main(int argc, char* argv[])
     QObject::connect(ui.btnRunFast, &QCommandLinkButton::clicked, [ui, runFast]()
     {
         runFast->start();
-        ui.videoLabel->repaint();
     });
 
     QObject::connect(ui.checkHexReg, &QCheckBox::toggled, [=](bool isChecked)

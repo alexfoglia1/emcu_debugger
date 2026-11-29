@@ -155,9 +155,10 @@ uint32_t Emulator::MemoryGetVMemAt(uint8_t x, uint8_t y)
 	return px;
 }
 
-emem_prog_err_t Emulator::LoadElf()
+emem_prog_err_t Emulator::LoadElf(emem_elf_hdr_t* elf)
 {
-	return example_program();
+	return mem_program(elf);
+	//return example_program();
 }
 
 uint32_t Emulator::CpuPC()

@@ -37,7 +37,7 @@ public:
 
 	uint32_t MemoryGetVMemAt(uint8_t x, uint8_t y);
 
-	emem_prog_err_t LoadElf();
+	emem_prog_err_t LoadElf(emem_elf_hdr_t* hdr);
 
 	uint32_t CpuPC();
 	uint32_t CpuRA();

@@ -1,6 +1,10 @@
 #include <QApplication>
 #include <QWidget>
 #include <QTimer>
+#include <QFileDialog>
+#include <QMessageBox>
+#include <QFile>
+#include <QByteArray>
 
 #include "ui_emulator.h"
 
@@ -38,6 +42,31 @@ static QString regToString(uint32_t value, bool hex)
         return QString("%1").arg(value, 8, 16, QChar('0')).toUpper();
 
     return QString::number(static_cast<int32_t>(value));
+}
+
+static QString emem_prog_err_to_string(emem_prog_err_t err)
+{
+    if (err == EMEM_PROG_NO_ERROR)
+        return "No error";
+
+    QStringList errors;
+
+    if (err & EMEM_PROG_ERR_TEXT_OVERFLOW)
+        errors.append("TEXT segment overflow");
+
+    if (err & EMEM_PROG_ERR_DATA_OVERFLOW)
+        errors.append("DATA segment overflow");
+
+    if (err & EMEM_PROG_ERR_STACK_SIZE)
+        errors.append("Insufficient memory for stack");
+
+    if (err & EMEM_PROG_ERR_NO_TEXT)
+        errors.append("Missing TEXT segment");
+
+    if (err & EMEM_PROG_ERR_NO_DATA)
+        errors.append("Missing DATA segment");
+
+    return errors.isEmpty() ? QString("Unknown error") : errors.join("\n");
 }
 
 int main(int argc, char* argv[])
@@ -78,11 +107,68 @@ int main(int argc, char* argv[])
     
     QObject::connect(ui.btnLoadElf, &QCommandLinkButton::clicked, [ui, e](bool)
     {
-        e->LoadElf();
-        ui.memoryLabel->repaint();
-        ui.lblProgrammedStatus->setText("PROGRAMMED");
-        ui.lblProgrammedStatus->setStyleSheet("background: #000000;\ncolor: #00ff00");
-        ui.lblInstruction->setText(e->CpuDisassembleInstruction());
+        emem_elf_hdr_t elf{};
+
+        QString path = QFileDialog::getOpenFileName(
+            nullptr,
+            "Load EasyMCU executable",
+            QString(),
+            "EasyMCU Executable (*.eelf);;All files (*)");
+
+        if (path.isEmpty())
+            return;
+
+        QFile file(path);
+        if (!file.open(QIODevice::ReadOnly))
+        {
+            QMessageBox::critical(nullptr, "EELF Error", file.errorString());
+            return;
+        }
+
+        if (file.read(reinterpret_cast<char*>(&elf.elf_size), sizeof(uint32_t)) != sizeof(uint32_t) ||
+            file.read(reinterpret_cast<char*>(&elf.data_size), sizeof(uint32_t)) != sizeof(uint32_t) ||
+            file.read(reinterpret_cast<char*>(&elf.stack_size), sizeof(uint32_t)) != sizeof(uint32_t))
+        {
+            QMessageBox::critical(nullptr, "EELF Error", "Invalid EELF header");
+            return;
+        }
+
+        if (elf.elf_size < elf.data_size || file.size() != static_cast<qint64>(elf.elf_size) + 3 * sizeof(uint32_t))
+        {
+            QMessageBox::critical(nullptr, "EELF Error", "Invalid EELF size");
+            return;
+        }
+
+        uint32_t text_size = elf.elf_size - elf.data_size;
+
+        QByteArray text = file.read(text_size);
+        QByteArray data = file.read(elf.data_size);
+
+        if (text.size() != text_size || data.size() != elf.data_size)
+        {
+            QMessageBox::critical(nullptr, "EELF Error", "Cannot read EELF segments");
+            return;
+        }
+
+        file.close();
+
+        elf.text = reinterpret_cast<uint8_t*>(text.data());
+        elf.data = reinterpret_cast<uint8_t*>(data.data());
+
+        emem_prog_err_t error = e->LoadElf(&elf);
+        if (error == EMEM_PROG_NO_ERROR)
+        {
+            ui.memoryLabel->repaint();
+            ui.videoLabel->repaint();
+
+            ui.lblProgrammedStatus->setText("PROGRAMMED");
+            ui.lblProgrammedStatus->setStyleSheet("background: #000000;\ncolor: #00ff00");
+            ui.lblInstruction->setText(e->CpuDisassembleInstruction());
+        }
+        else
+        {
+            QMessageBox::critical(nullptr, "EELF Error", emem_prog_err_to_string(error));
+        }
     });
 
     QObject::connect(e, &Emulator::stackPush, [ui](uint32_t address, uint32_t value)

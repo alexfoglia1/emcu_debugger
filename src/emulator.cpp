@@ -6,7 +6,6 @@
 
 Emulator::Emulator()
 {
-	mem_init();
 	cpu_init();
 }
 

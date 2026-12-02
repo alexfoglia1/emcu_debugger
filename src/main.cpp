@@ -41,13 +41,6 @@ struct StackEntry
     uint32_t value;
 };
 
-struct HeapEntry
-{
-    uint32_t address;
-    uint32_t allocatedSize;
-    uint32_t available;
-};
-
 static void setTextIfDifferent(QLineEdit* lineEdit, QString newText, int blinkDelayMillis)
 {
     QString currentText = lineEdit->text();
@@ -98,14 +91,8 @@ static QString emem_prog_err_to_string(emem_prog_err_t err)
 
     QStringList errors;
 
-    if (err & EMEM_PROG_ERR_TEXT_OVERFLOW)
-        errors.append("TEXT segment overflow");
-
-    if (err & EMEM_PROG_ERR_DATA_OVERFLOW)
-        errors.append("DATA segment overflow");
-
-    if (err & EMEM_PROG_ERR_STACK_SIZE)
-        errors.append("Insufficient memory for stack");
+    if (err & EMEM_PROG_ERR_ELF_SIZE)
+        errors.append("Invalid elf size");
 
     if (err & EMEM_PROG_ERR_NO_TEXT)
         errors.append("Missing TEXT segment");
@@ -157,7 +144,7 @@ static void emulator_cpu_refresh(Emulator* e, QLineEdit* lineEditLocals[],
         }
     }
 
-    if (programmed)
+    if (programmed) 
         ui.lblInstruction->setText(e->CpuDisassembleInstruction());
 }
 
@@ -169,7 +156,6 @@ int main(int argc, char* argv[])
     ui.setupUi(&window);
 
     initTableWidget(ui.tableStack, 3, { "Address", "HEX", "Dec" });
-    initTableWidget(ui.tableHeap, 3, { "Address", "Size", "Free" });
 
     QLineEdit* lineEditLocals[32] =
     {
@@ -205,9 +191,7 @@ int main(int argc, char* argv[])
     app.videoWidget = ui.videoLabel;
 
     std::vector<StackEntry> stackEntries;
-    std::vector<HeapEntry> heapEntries;
     bool stackDirty = true;
-    bool heapDirty = true;
     bool vmemDirty = true;
     bool programmed = false;
     uint32_t lastStepError = 0;
@@ -226,23 +210,12 @@ int main(int argc, char* argv[])
             stackDirty = true;
         }, Qt::DirectConnection);
 
-    QObject::connect(e, &Emulator::heapUpdate, &window, [&]()
-        {
-            heapEntries.clear();
-            heapDirty = true;
-        }, Qt::DirectConnection);
 
     QObject::connect(e, &Emulator::vsync, &window, [&]()
         {
             vmemDirty = true;
         }, Qt::DirectConnection);
 
-    QObject::connect(e, &Emulator::heapUpdateAddress, &window,
-        [&](uint32_t address, uint32_t allocatedSize, uint32_t available)
-        {
-            heapEntries.push_back({ address, allocatedSize, available });
-            heapDirty = true;
-        }, Qt::DirectConnection);
 
     enum class RunMode { Paused, Slow, Fast };
     RunMode mode = RunMode::Paused;
@@ -274,23 +247,6 @@ int main(int argc, char* argv[])
                 }
                 ui.tableStack->setUpdatesEnabled(true);
                 stackDirty = false;
-            }
-
-            if (heapDirty)
-            {
-                ui.tableHeap->setUpdatesEnabled(false);
-                ui.tableHeap->setRowCount(0);
-                ui.tableHeap->setRowCount(static_cast<int>(heapEntries.size()));
-                int row = 0;
-                for (const auto& entry : heapEntries)
-                {
-                    ui.tableHeap->setItem(row, 0, new QTableWidgetItem("0x" + regToString(entry.address, true)));
-                    ui.tableHeap->setItem(row, 1, new QTableWidgetItem(QString::number(entry.allocatedSize)));
-                    ui.tableHeap->setItem(row, 2, new QTableWidgetItem(QString::number(entry.available)));
-                    ++row;
-                }
-                ui.tableHeap->setUpdatesEnabled(true);
-                heapDirty = false;
             }
 
             if (vmemDirty)
@@ -398,12 +354,13 @@ int main(int argc, char* argv[])
         {
             refresh_gui(false);
         });
+    emem_elf_hdr_t* elf = new emem_elf_hdr_t();
 
     QObject::connect(ui.btnLoadElf, &QCommandLinkButton::clicked, &window, [&](bool)
         {
             stopExecution();
             refresh_gui(false);
-            emem_elf_hdr_t elf{};
+            
 
             QString path = QFileDialog::getOpenFileName(
                 &window,
@@ -421,26 +378,27 @@ int main(int argc, char* argv[])
                 return;
             }
 
-            if (file.read(reinterpret_cast<char*>(&elf.elf_size), sizeof(uint32_t)) != sizeof(uint32_t) ||
-                file.read(reinterpret_cast<char*>(&elf.data_size), sizeof(uint32_t)) != sizeof(uint32_t) ||
-                file.read(reinterpret_cast<char*>(&elf.stack_size), sizeof(uint32_t)) != sizeof(uint32_t))
+            if (file.read(reinterpret_cast<char*>(&elf->elf_size), sizeof(uint32_t)) != sizeof(uint32_t) ||
+                file.read(reinterpret_cast<char*>(&elf->data_size), sizeof(uint32_t)) != sizeof(uint32_t) ||
+                file.read(reinterpret_cast<char*>(&elf->text_base), sizeof(uint32_t)) != sizeof(uint32_t) ||
+                file.read(reinterpret_cast<char*>(&elf->data_base), sizeof(uint32_t)) != sizeof(uint32_t))
             {
                 QMessageBox::critical(&window, "EELF Error", "Invalid EELF header");
                 return;
             }
 
-            if (elf.elf_size < elf.data_size || file.size() != static_cast<qint64>(elf.elf_size) + 3 * sizeof(uint32_t))
+            if (elf->elf_size < elf->data_size || file.size() != static_cast<qint64>(elf->elf_size) + 4 * sizeof(uint32_t))
             {
                 QMessageBox::critical(&window, "EELF Error", "Invalid EELF size");
                 return;
             }
 
-            uint32_t text_size = elf.elf_size - elf.data_size;
+            uint32_t text_size = elf->elf_size - elf->data_size;
 
             QByteArray text = file.read(text_size);
-            QByteArray data = file.read(elf.data_size);
+            QByteArray data = file.read(elf->data_size);
 
-            if (text.size() != text_size || data.size() != elf.data_size)
+            if (text.size() != text_size || data.size() != elf->data_size)
             {
                 QMessageBox::critical(&window, "EELF Error", "Cannot read EELF segments");
                 return;
@@ -448,10 +406,10 @@ int main(int argc, char* argv[])
 
             file.close();
 
-            elf.text = reinterpret_cast<uint8_t*>(text.data());
-            elf.data = reinterpret_cast<uint8_t*>(data.data());
+            elf->text = reinterpret_cast<uint8_t*>(text.data());
+            elf->data = reinterpret_cast<uint8_t*>(data.data());
 
-            emem_prog_err_t error = e->LoadElf(&elf);
+            emem_prog_err_t error = e->LoadElf(elf);
             if (error == EMEM_PROG_NO_ERROR)
             {
                 programmed = true;
@@ -460,7 +418,8 @@ int main(int argc, char* argv[])
                 stackDirty = true;
                 refresh_gui(false);
 
-                ui.memoryLabel->update();
+
+                ui.memoryLabel->AttachElf(elf);
                 ui.lblProgrammedStatus->setText("PROGRAMMED");
                 ui.lblProgrammedStatus->setStyleSheet("background: #000000;\ncolor: #00ff00");
             }

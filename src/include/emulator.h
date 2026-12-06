@@ -2,8 +2,7 @@
 #include <QObject>
 #include <stdint.h>
 
-#include "mem.h"
-#include "cpu.h"
+#include "EasyMCU.h"
 
 class Emulator : public QObject
 {
@@ -51,4 +50,5 @@ signals:
 
 private:
 	QString reg_to_asm(uint32_t is_fp, uint32_t is_ra, uint32_t type, uint32_t number);
+	emem_elf_hdr_t* _firmware;
 };

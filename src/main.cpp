@@ -11,6 +11,7 @@
 #include <vector>
 #include <algorithm>
 #include <QByteArray>
+#include <QResource>
 
 #include "ui_emulator.h"
 
@@ -124,6 +125,8 @@ static void emulator_cpu_refresh(Emulator* e, QLineEdit* lineEditLocals[],
     ui.checkErrOverflow->setChecked(static_cast<uint32_t>(err) & ERR_OVERFLOW);
     ui.checkErrUnderflow->setChecked(static_cast<uint32_t>(err) & ERR_UNDERFLOW);
 
+    ui.lblVmemFlags->setText(regToString(static_cast<uint32_t>(e->MemoryVmemFlags()), hex));
+
     uint32_t locals[32];
     uint32_t globals[32];
 
@@ -151,6 +154,7 @@ static void emulator_cpu_refresh(Emulator* e, QLineEdit* lineEditLocals[],
 int main(int argc, char* argv[])
 {
     EmulatorApplication app(argc, argv);
+
     QWidget window;
     Ui::emulator ui;
     ui.setupUi(&window);

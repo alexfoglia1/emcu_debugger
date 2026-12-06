@@ -3,10 +3,36 @@
 #include "emulator.h"
 
 #include <stdlib.h>
+#include <QFile>
 
 Emulator::Emulator()
 {
-	cpu_init();
+	QFile file(":/firmware.eelf");
+
+	if (!file.open(QIODevice::ReadOnly))
+		return;
+
+	QByteArray firmware = file.readAll();
+	file.close();
+
+	_firmware = new emem_elf_hdr_t;
+
+	emem_elf_hdr_t* loaded = reinterpret_cast<emem_elf_hdr_t*>(firmware.data());
+
+	_firmware->data = new uint8_t[loaded->data_size];
+	_firmware->text = new uint8_t[loaded->elf_size - loaded->data_size];
+
+	_firmware->data_size = loaded->data_size;
+	_firmware->data_base = loaded->data_base;
+	_firmware->elf_size = loaded->elf_size;
+	_firmware->text_base = loaded->text_base;
+
+	const uint8_t* payload = reinterpret_cast<const uint8_t*>(firmware.constData()) + 16;
+
+	std::memcpy(_firmware->text, payload, loaded->elf_size - loaded->data_size);
+	std::memcpy(_firmware->data, payload + loaded->elf_size - loaded->data_size, _firmware->data_size);
+	
+	EasyMCU_init(_firmware);
 }
 
 uint32_t Emulator::MemoryRamSize()
@@ -99,6 +125,7 @@ const uint8_t* Emulator::MemoryGetVMemPtr()
 
 emem_prog_err_t Emulator::LoadElf(emem_elf_hdr_t* elf)
 {
+	cpu_init();
 	emem_prog_err_t error = mem_program(elf);
 
 	return error;
@@ -217,72 +244,72 @@ QString Emulator::CpuDisassembleInstruction()
 	QString op2 = QString::number(current->op2.Val);
 	QString op3 = QString::number(current->op3.Val);
 
-	if (current->opcode == ERR ||
-		current->opcode == NOP ||
-		current->opcode == RST ||
-		current->opcode == RET ||
-		current->opcode == TST)
+	if (current->opcode == _ERR ||
+		current->opcode == _NOP ||
+		current->opcode == _RST ||
+		current->opcode == _RET ||
+		current->opcode == _TST)
 	{
 		/** All op1, op2, op3 are unused **/
 		op1 = "";
 		op2 = "";
 		op3 = "";
 	}
-	else if (current->opcode == SYS ||
-		current->opcode == INT ||
-		current->opcode == JMP ||
-		current->opcode == JAL)
+	else if (current->opcode == _SYS ||
+		current->opcode == _INT ||
+		current->opcode == _JMP ||
+		current->opcode == _JAL)
 	{
 		/** Op1 is immediate, other unused **/
 		op2 = "";
 		op3 = "";
 	}
-	else if (current->opcode == JEQ ||
-		current->opcode == JNE ||
-		current->opcode == JGT ||
-		current->opcode == JLT)
+	else if (current->opcode == _JEQ ||
+		current->opcode == _JNE ||
+		current->opcode == _JGT ||
+		current->opcode == _JLT)
 	{
 		/** Only op1 is immediate **/
 		op2 = reg_to_asm(current->op2.Reg.reg_fp, current->op2.Reg.reg_ra, current->op2.Reg.reg_type, current->op2.Reg.reg_number);
 		op3 = reg_to_asm(current->op3.Reg.reg_fp, current->op3.Reg.reg_ra, current->op3.Reg.reg_type, current->op3.Reg.reg_number);
 	}
-	else if (current->opcode == LIM)
+	else if (current->opcode == _LIM)
 	{
 		/** Only op2 is immediate, op3 unused **/
 		op1 = reg_to_asm(current->op1.Reg.reg_fp, current->op1.Reg.reg_ra, current->op1.Reg.reg_type, current->op1.Reg.reg_number);
 		op3 = "";
 	}
-	else if (current->opcode == NOT ||
-		current->opcode == MOV ||
-		current->opcode == SBY ||
-		current->opcode == SWD ||
-		current->opcode == SLN ||
-		current->opcode == LBY ||
-		current->opcode == LWD ||
-		current->opcode == LLN)
+	else if (current->opcode == _NOT ||
+		current->opcode == _MOV ||
+		current->opcode == _SBY ||
+		current->opcode == _SWD ||
+		current->opcode == _SLN ||
+		current->opcode == _LBY ||
+		current->opcode == _LWD ||
+		current->opcode == _LLN)
 	{
 		/** Only op3 is immediate (unused) **/
 		op3 = "";
 		op1 = reg_to_asm(current->op1.Reg.reg_fp, current->op1.Reg.reg_ra, current->op1.Reg.reg_type, current->op1.Reg.reg_number);
 		op2 = reg_to_asm(current->op2.Reg.reg_fp, current->op2.Reg.reg_ra, current->op2.Reg.reg_type, current->op2.Reg.reg_number);
 	}
-	else if (current->opcode == SUM ||
-		current->opcode == SUB ||
-		current->opcode == MUL ||
-		current->opcode == DIV ||
-		current->opcode == NOR ||
-		current->opcode == ORR ||
-		current->opcode == AND ||
-		current->opcode == XOR ||
-		current->opcode == NND)
+	else if (current->opcode == _SUM ||
+		current->opcode == _SUB ||
+		current->opcode == _MUL ||
+		current->opcode == _DIV ||
+		current->opcode == _NOR ||
+		current->opcode == _ORR ||
+		current->opcode == _AND ||
+		current->opcode == _XOR ||
+		current->opcode == _NND)
 	{
 		/** All operands are registers **/
 		op1 = reg_to_asm(current->op1.Reg.reg_fp, current->op1.Reg.reg_ra, current->op1.Reg.reg_type, current->op1.Reg.reg_number);
 		op2 = reg_to_asm(current->op2.Reg.reg_fp, current->op2.Reg.reg_ra, current->op2.Reg.reg_type, current->op2.Reg.reg_number);
 		op3 = reg_to_asm(current->op3.Reg.reg_fp, current->op3.Reg.reg_ra, current->op3.Reg.reg_type, current->op3.Reg.reg_number);
 	}
-	else if (current->opcode == PSH ||
-			 current->opcode == POP)
+	else if (current->opcode == _PSH ||
+			 current->opcode == _POP)
 	{
 		/** Only op2 and op3 are immediate (unused) **/
 		op1 = reg_to_asm(current->op1.Reg.reg_fp, current->op1.Reg.reg_ra, current->op1.Reg.reg_type, current->op1.Reg.reg_number);

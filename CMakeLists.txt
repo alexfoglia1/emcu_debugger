@@ -30,6 +30,7 @@ set(SOURCES
     src/video_widget.cpp
 
     src/ui/emulator.ui
+    src/resources/resources.qrc
 )
 
 
@@ -47,6 +48,6 @@ set_property(TARGET EasyMCUEmulator PROPERTY AUTOUIC_SEARCH_PATHS "${CMAKE_CURRE
 target_link_libraries(EasyMCUEmulator PRIVATE
     Qt5::Core
     Qt5::Gui
-    Qt5::Widgets 
+    Qt5::Widgets
     "C:/Users/alex1/git/EasyMCU/build/$<CONFIG>/EasyMCU.lib"
 )

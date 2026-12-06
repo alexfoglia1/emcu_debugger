@@ -1,0 +1,5 @@
+<RCC>
+    <qresource prefix="/">
+        <file>firmware.eelf</file>
+    </qresource>
+</RCC>

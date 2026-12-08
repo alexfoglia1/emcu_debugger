@@ -301,7 +301,9 @@ QString Emulator::CpuDisassembleInstruction()
 		current->opcode == _ORR ||
 		current->opcode == _AND ||
 		current->opcode == _XOR ||
-		current->opcode == _NND)
+		current->opcode == _NND ||
+		current->opcode == _SHL ||
+		current->opcode == _SHR)
 	{
 		/** All operands are registers **/
 		op1 = reg_to_asm(current->op1.Reg.reg_fp, current->op1.Reg.reg_ra, current->op1.Reg.reg_type, current->op1.Reg.reg_number);
@@ -309,7 +311,8 @@ QString Emulator::CpuDisassembleInstruction()
 		op3 = reg_to_asm(current->op3.Reg.reg_fp, current->op3.Reg.reg_ra, current->op3.Reg.reg_type, current->op3.Reg.reg_number);
 	}
 	else if (current->opcode == _PSH ||
-			 current->opcode == _POP)
+			 current->opcode == _POP ||
+			 current->opcode == _JRG)
 	{
 		/** Only op2 and op3 are immediate (unused) **/
 		op1 = reg_to_asm(current->op1.Reg.reg_fp, current->op1.Reg.reg_ra, current->op1.Reg.reg_type, current->op1.Reg.reg_number);

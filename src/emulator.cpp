@@ -125,7 +125,6 @@ const uint8_t* Emulator::MemoryGetVMemPtr()
 
 emem_prog_err_t Emulator::LoadElf(emem_elf_hdr_t* elf)
 {
-	cpu_init();
 	emem_prog_err_t error = mem_program(elf);
 
 	return error;
@@ -208,7 +207,7 @@ ecpu_errcode_t Emulator::CpuStep()
 	if (reg.sp > reg_km1.sp)
 	{
 		/** Pushed to stack **/
-		emit stackPush(reg.fp + reg.sp - sizeof(uint32_t), *reinterpret_cast<uint32_t*>(mem(reg.fp + reg.sp - sizeof(uint32_t))));
+		emit stackPush(reg.fp + reg.sp - sizeof(uint32_t), *reinterpret_cast<uint32_t*>(mem(reg.fp + reg.sp - sizeof(uint32_t), emem_access_type_t::EMEM_READ)));
 	}
 	else if (reg.sp < reg_km1.sp)
 	{
@@ -235,7 +234,7 @@ QString Emulator::CpuDisassembleInstruction()
 	mem_read_map(&map);
 	cpu_read_reg_file(&reg);
 
-	ecpu_instr_t* current = reinterpret_cast<ecpu_instr_t*>(mem(reg.pc));
+	ecpu_instr_t* current = reinterpret_cast<ecpu_instr_t*>(mem(reg.pc, emem_access_type_t::EMEM_READ));
 
 	QString mnemonic = cpu_opcode_to_name(static_cast<ecpu_opcode_t>(current->opcode));
 	mnemonic = mnemonic.toLower();

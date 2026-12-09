@@ -12,6 +12,7 @@
 #include <algorithm>
 #include <QByteArray>
 #include <QResource>
+#include <iostream>
 
 #include "ui_emulator.h"
 
@@ -149,6 +150,54 @@ static void emulator_cpu_refresh(Emulator* e, QLineEdit* lineEditLocals[],
 
     if (programmed) 
         ui.lblInstruction->setText(e->CpuDisassembleInstruction());
+}
+
+static void startUartRxThread()
+{
+    std::thread* uart_rx = new std::thread([&]()
+        {
+            std::cout << "Started UART RX Thread from EasyMCU" << std::endl;
+            bool readDone = false;
+            while (true)
+            {
+                uint8_t byte_rx = EasyMCU_TransmitSerialByte(&readDone);
+                if (readDone)
+                {
+                    std::cout << byte_rx;
+                }
+                std::this_thread::yield();
+            }
+        });
+}
+
+#include <conio.h>
+#include <thread>
+#include <chrono>
+
+static void startUartTxThread()
+{
+    std::thread([]()
+        {
+            std::cout << "Started UART TX Thread to EMCU" << std::endl;
+
+            while (true)
+            {
+                if (_kbhit())
+                {
+                    int ch = _getch();
+
+                    EasyMCU_ReceiveSerialByte(
+                        static_cast<uint8_t>(ch)
+                    );
+                }
+                else
+                {
+                    std::this_thread::sleep_for(
+                        std::chrono::milliseconds(1)
+                    );
+                }
+            }
+        }).detach();
 }
 
 int main(int argc, char* argv[])
@@ -433,9 +482,44 @@ int main(int argc, char* argv[])
                 QMessageBox::critical(&window, "EELF Error", emem_prog_err_to_string(error));
             }
         });
+    QObject::connect(ui.btnSendFile, &QCommandLinkButton::clicked, &window, [&](bool)
+        {
+
+            QString path = QFileDialog::getOpenFileName(
+                &window,
+                "File",
+                QString(),
+                "EasyMCU Executable (*.eelf);;All files (*)");
+
+            if (path.isEmpty())
+                return;
+
+            QFile file(path);
+            if (!file.open(QIODevice::ReadOnly))
+            {
+                QMessageBox::critical(&window, "EELF Error", file.errorString());
+                return;
+            }
+
+            char read;
+            while (!file.atEnd())
+            {
+                file.read(&read, 1);
+                EasyMCU_ReceiveSerialByte(read);
+                std::cout << ".";
+            }
+
+            file.close();
+
+            std::cout << "Done\n";
+        });
 
     refresh_gui(false);
     updateControls();
+
+    startUartRxThread();
+    startUartTxThread();
+
     window.show();
     const int result = app.exec();
 

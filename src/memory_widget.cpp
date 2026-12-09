@@ -69,6 +69,8 @@ void MemoryWidget::paintEvent(QPaintEvent* event)
         "0x" + QString("%1").arg(_emulator->MemoryRamBase(), 5, 16, QChar('0')).toUpper());
     painter.drawText(paintX0, paintHeight + paintY0 + addressOffset, "RAM");
     painter.drawRect(paintX0, paintY0, ramSegmentWidth, paintHeight);
+    painter.drawText(paintX0 + ramSegmentWidth - 70, paintHeight + paintY0 + addressOffset,
+        "0x" + QString("%1").arg(_emulator->MemoryRamSize(), 5, 16, QChar('0')).toUpper());
 
     paintX0 += (ramSegmentWidth + penWidth);
 
@@ -78,7 +80,7 @@ void MemoryWidget::paintEvent(QPaintEvent* event)
 
     float romRatio = static_cast<float>(_emulator->MemoryRomSize()) / static_cast<float>(renderMemorySize);
     int romSegmentWidth = static_cast<int>(romRatio * paintWidth);
-    painter.drawText(paintX0 - penWidth, addressOffset,
+    painter.drawText(paintX0 - penWidth - 10, addressOffset,
         "0x" + QString("%1").arg(_emulator->MemoryRomBase(), 5, 16, QChar('0')).toUpper());
     painter.drawText(paintX0, paintHeight + paintY0 + addressOffset, "ROM");
     painter.drawRect(paintX0, paintY0, romSegmentWidth, paintHeight);
@@ -123,6 +125,11 @@ void MemoryWidget::paintEvent(QPaintEvent* event)
         uint32_t dataSegmentX0 = static_cast<int>(dataX0ratio * paintWidth);
         uint32_t textSegmentWidth = static_cast<int>(textRatio * paintWidth);
         uint32_t dataSegmentWidth = static_cast<int>(dataRatio * paintWidth);
+
+        if (textSegmentWidth == 0)
+            textSegmentWidth = 1;
+        if (dataSegmentWidth == 0)
+            dataSegmentWidth = 1;
 
         painter.setPen(p_text);
         painter.fillRect(penWidth + textSegmentX0, paintY0, textSegmentWidth, paintHeight, textColor);

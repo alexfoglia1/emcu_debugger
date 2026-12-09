@@ -1641,6 +1641,19 @@ color: #00ff00</string>
     <string>0</string>
    </property>
   </widget>
+  <widget class="QCommandLinkButton" name="btnSendFile">
+   <property name="geometry">
+    <rect>
+     <x>1130</x>
+     <y>0</y>
+     <width>168</width>
+     <height>36</height>
+    </rect>
+   </property>
+   <property name="text">
+    <string>Send File (UART)</string>
+   </property>
+  </widget>
  </widget>
  <customwidgets>
   <customwidget>

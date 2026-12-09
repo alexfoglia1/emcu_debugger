@@ -2,7 +2,7 @@
 #include <QObject>
 #include <stdint.h>
 
-#include "EasyMCU.h"
+#include "EMCU.h"
 
 class Emulator : public QObject
 {

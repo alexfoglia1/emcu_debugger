@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.21)
 set(CMAKE_TOOLCHAIN_FILE "C:/Users/alex1/git/vcpkg/scripts/buildsystems/vcpkg.cmake" CACHE FILEPATH "vcpkg toolchain")
 set(VCPKG_TARGET_TRIPLET "x64-windows" CACHE STRING "vcpkg triplet")
-project(EasyMCUEmulator LANGUAGES CXX)
+project(EMCUDebugger LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -34,20 +34,20 @@ set(SOURCES
 )
 
 
-add_executable(EasyMCUEmulator ${SOURCES})
-target_include_directories(EasyMCUEmulator PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src/include")
-target_include_directories(EasyMCUEmulator PRIVATE
-    "C:/Users/alex1/git/EasyMCU/src/include"
+add_executable(EMCUDebugger ${SOURCES})
+target_include_directories(EMCUDebugger PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src/include")
+target_include_directories(EMCUDebugger PRIVATE
+    "C:/Users/alex1/git/emcu/core/src/include"
 )
 if(WIN32)
-    add_custom_command(TARGET EasyMCUEmulator POST_BUILD
-        COMMAND ${CMAKE_COMMAND} -E copy_if_different "C:/Users/alex1/git/EasyMCU/build/$<CONFIG>/EasyMCU.dll" "$<TARGET_FILE_DIR:EasyMCUEmulator>"
+    add_custom_command(TARGET EMCUDebugger POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different "C:/Users/alex1/git/emcu/core/build/$<CONFIG>/EMCU.dll" "$<TARGET_FILE_DIR:EMCUDebugger>"
         VERBATIM)
 endif()
-set_property(TARGET EasyMCUEmulator PROPERTY AUTOUIC_SEARCH_PATHS "${CMAKE_CURRENT_SOURCE_DIR}/src/ui")
-target_link_libraries(EasyMCUEmulator PRIVATE
+set_property(TARGET EMCUDebugger PROPERTY AUTOUIC_SEARCH_PATHS "${CMAKE_CURRENT_SOURCE_DIR}/src/ui")
+target_link_libraries(EMCUDebugger PRIVATE
     Qt5::Core
     Qt5::Gui
     Qt5::Widgets
-    "C:/Users/alex1/git/EasyMCU/build/$<CONFIG>/EasyMCU.lib"
+    "C:/Users/alex1/git/emcu/core/build/$<CONFIG>/EMCU.lib"
 )

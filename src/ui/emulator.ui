@@ -11,7 +11,7 @@
    </rect>
   </property>
   <property name="windowTitle">
-   <string>EasyMCU Emulator</string>
+   <string>EMCU Emulator</string>
   </property>
   <widget class="MemoryWidget" name="memoryLabel">
    <property name="geometry">

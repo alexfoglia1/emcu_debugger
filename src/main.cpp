@@ -156,11 +156,11 @@ static void startUartRxThread()
 {
     std::thread* uart_rx = new std::thread([&]()
         {
-            std::cout << "Started UART RX Thread from EasyMCU" << std::endl;
+            std::cout << "Started UART RX Thread from EMCU" << std::endl;
             bool readDone = false;
             while (true)
             {
-                uint8_t byte_rx = EasyMCU_TransmitSerialByte(&readDone);
+                uint8_t byte_rx = EMCU_TransmitSerialByte(&readDone);
                 if (readDone)
                 {
                     std::cout << byte_rx;
@@ -186,7 +186,7 @@ static void startUartTxThread()
                 {
                     int ch = _getch();
 
-                    EasyMCU_ReceiveSerialByte(
+                    EMCU_ReceiveSerialByte(
                         static_cast<uint8_t>(ch)
                     );
                 }
@@ -417,9 +417,9 @@ int main(int argc, char* argv[])
 
             QString path = QFileDialog::getOpenFileName(
                 &window,
-                "Load EasyMCU executable",
+                "Load EMCU executable",
                 QString(),
-                "EasyMCU Executable (*.eelf);;All files (*)");
+                "EMCU Executable (*.eelf);;All files (*)");
 
             if (path.isEmpty())
                 return;
@@ -489,7 +489,7 @@ int main(int argc, char* argv[])
                 &window,
                 "File",
                 QString(),
-                "EasyMCU Executable (*.eelf);;All files (*)");
+                "EMCU Executable (*.eelf);;All files (*)");
 
             if (path.isEmpty())
                 return;
@@ -505,7 +505,7 @@ int main(int argc, char* argv[])
             while (!file.atEnd())
             {
                 file.read(&read, 1);
-                EasyMCU_ReceiveSerialByte(read);
+                EMCU_ReceiveSerialByte(read);
                 std::cout << ".";
             }
 

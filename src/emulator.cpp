@@ -32,7 +32,7 @@ Emulator::Emulator()
 	std::memcpy(_firmware->text, payload, loaded->elf_size - loaded->data_size);
 	std::memcpy(_firmware->data, payload + loaded->elf_size - loaded->data_size, _firmware->data_size);
 	
-	EasyMCU_init(_firmware);
+	EMCU_init(_firmware);
 }
 
 uint32_t Emulator::MemoryRamSize()

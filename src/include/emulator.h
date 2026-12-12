@@ -2,53 +2,46 @@
 #include <QObject>
 #include <stdint.h>
 
-#include "EMCU.h"
+#include "IEMCUBackend.h"
 
-class Emulator : public QObject
+class Emulator : public IEMCUBackend
 {
 	Q_OBJECT
 public:
-	enum CpuRegister
-	{
-		LOCAL = 0,
-		GLOBAL = 1
-	};
 
 	Emulator();
 
-	uint32_t MemoryRamSize();
-	uint32_t MemoryRomSize();
-	uint32_t MemoryVMemSize();
-	uint32_t MemoryStackSize();
-	uint32_t MemoryTotalSize();
+	uint32_t MemoryRamSize() override;
+	uint32_t MemoryRomSize() override;
+	uint32_t MemoryVMemSize() override;
+	uint32_t MemoryStackSize() override;
+	uint32_t MemoryTotalSize() override;
 
-	uint32_t MemoryRamBase();
-	uint32_t MemoryRomBase();
-	uint32_t MemoryVMemBase();
-	uint32_t MemoryStackBase();
+	uint32_t MemoryRamBase() override;
+	uint32_t MemoryRomBase() override;
+	uint32_t MemoryVMemBase() override;
+	uint32_t MemoryStackBase() override;
 
-	uint8_t  MemoryVmemFlags();
+	uint8_t  MemoryVmemFlags() override;
 
-	const uint8_t* MemoryGetVMemPtr(); // Solo perchè per disegnare sennò ci vuole 20 anni
+	const uint8_t* MemoryGetVMemPtr() override; // Solo perchè per disegnare sennò ci vuole 20 anni
 
-	emem_prog_err_t LoadElf(emem_elf_hdr_t* hdr);
+	emem_prog_err_t LoadElf(emem_elf_hdr_t* hdr) override;
 
-	uint32_t CpuPC();
-	uint32_t CpuRA();
-	uint32_t CpuFP();
-	uint32_t CpuSP();
-	uint32_t CpuErr();
-	void	 CpuRegisters(CpuRegister type, uint32_t registers[32]);
+	uint32_t CpuPC() override;
+	uint32_t CpuRA() override;
+	uint32_t CpuFP() override;
+	uint32_t CpuSP() override;
+	uint32_t CpuErr() override;
+	void	 CpuRegisters(CpuRegister type, uint32_t registers[32]) override;
 
-	QString CpuDisassembleInstruction();
+	QString CpuDisassembleInstruction(ecpu_instr_t* current) override;
 
 	ecpu_errcode_t CpuStep();
-signals:
-	void stackPush(uint32_t address, uint32_t value);
-	void stackPop();
-	void vsync();
+	ecpu_instr_t* CurrentInstruction() override;
+	bool PollUart();
+	bool UartWrite(const QByteArray& data) override;
 
 private:
-	QString reg_to_asm(uint32_t is_fp, uint32_t is_ra, uint32_t type, uint32_t number);
 	emem_elf_hdr_t* _firmware;
 };

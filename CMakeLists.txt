@@ -17,17 +17,21 @@ set(Qt5Core_DIR "C:/Qt/5.15.2/msvc2019_64/lib/cmake/Qt5Core" CACHE PATH "Qt comp
 set(Qt5_DIR "C:/Qt/5.15.2/msvc2019_64/lib/cmake/Qt5" CACHE PATH "Qt package directory")
 set(Qt5Widgets_DIR "C:/Qt/5.15.2/msvc2019_64/lib/cmake/Qt5Widgets" CACHE PATH "Qt component directory")
 set(Qt5_DIR "C:/Qt/5.15.2/msvc2019_64/lib/cmake/Qt5" CACHE PATH "Qt package directory")
-find_package(Qt5 REQUIRED COMPONENTS Core Gui Widgets)
+find_package(Qt5 REQUIRED COMPONENTS Core Gui Widgets SerialPort)
 
 set(SOURCES
     src/main.cpp
     src/include/emulator.h
     src/include/memory_widget.h
     src/include/video_widget.h
+    src/include/IEMCUBackend.h
+    src/include/EMCU_HW.h
 
     src/emulator.cpp
+    src/EMCU_HW.cpp
     src/memory_widget.cpp
     src/video_widget.cpp
+    src/IEMCUBackend.cpp
 
     src/ui/emulator.ui
     src/resources/resources.qrc
@@ -49,5 +53,6 @@ target_link_libraries(EMCUDebugger PRIVATE
     Qt5::Core
     Qt5::Gui
     Qt5::Widgets
+    Qt5::SerialPort
     "C:/Users/alex1/git/emcu/core/build/$<CONFIG>/EMCU.lib"
 )

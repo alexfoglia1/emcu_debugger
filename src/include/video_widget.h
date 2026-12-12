@@ -4,21 +4,21 @@
 #include <QPaintEvent>
 #include <QPainter>
 
-#include "emulator.h"
+#include "IEMCUBackend.h"
 
 class VideoWidget : public QLabel
 {
     Q_OBJECT
 
 public:
-    explicit VideoWidget(QWidget* parent = nullptr, Emulator* emulator = nullptr);
+    explicit VideoWidget(QWidget* parent = nullptr, IEMCUBackend* backend = nullptr);
     ~VideoWidget() override = default;
 
-    void AttachEmulator(Emulator* emulator);
+    void AttachEmulator(IEMCUBackend* backend);
 
 protected:
     void paintEvent(QPaintEvent* event) override;
 
 private:
-    Emulator* _emulator;
+    IEMCUBackend* _backend;
 };

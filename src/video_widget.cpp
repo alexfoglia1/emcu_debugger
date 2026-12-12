@@ -1,14 +1,14 @@
 #include "video_widget.h"
 
-VideoWidget::VideoWidget(QWidget* parent, Emulator* emulator)
+VideoWidget::VideoWidget(QWidget* parent, IEMCUBackend* backend)
     : QLabel(parent)
 {
-    _emulator = emulator;
+    _backend = backend;
 }
 
-void VideoWidget::AttachEmulator(Emulator* emulator)
+void VideoWidget::AttachEmulator(IEMCUBackend* backend)
 {
-    _emulator = emulator;
+    _backend = backend;
     update();
 }
 
@@ -16,10 +16,10 @@ void VideoWidget::paintEvent(QPaintEvent* event)
 {
     QLabel::paintEvent(event);
 
-    if (!_emulator)
+    if (!_backend)
         return;
 
-    const uint8_t* vmem = _emulator->MemoryGetVMemPtr();
+    const uint8_t* vmem = _backend->MemoryGetVMemPtr();
 
     if (!vmem)
         return;

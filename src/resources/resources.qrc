@@ -1,5 +1,5 @@
 <RCC>
     <qresource prefix="/">
-        <file>firmware.eelf</file>
+        <file>bootloader.eelf</file>
     </qresource>
 </RCC>

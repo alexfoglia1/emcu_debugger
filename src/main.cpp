@@ -5,6 +5,15 @@
 #include <QMessageBox>
 #include <QFile>
 #include <QEvent>
+#include <QSignalBlocker>
+#include <memory>
+#include <chrono>
+#include <QPlainTextEdit>
+#include <QTextCursor>
+#include <QKeyEvent>
+#include <QClipboard>
+#include <QKeySequence>
+#include <functional>
 #include <atomic>
 #include <mutex>
 #include <thread>
@@ -13,6 +22,9 @@
 #include <QByteArray>
 #include <QResource>
 #include <iostream>
+#include "IEMCUBackend.h"
+#include "emulator.h"
+#include "EMCU_HW.h"
 
 #include "ui_emulator.h"
 
@@ -59,9 +71,9 @@ static void setTextIfDifferent(QLineEdit* lineEdit, QString newText, int blinkDe
             timer->setObjectName("registerBlinkTimer");
             timer->setSingleShot(true);
             QObject::connect(timer, &QTimer::timeout, lineEdit, [lineEdit]()
-            {
-                lineEdit->setStyleSheet("font: 12pt \"Consolas\"");
-            });
+                {
+                    lineEdit->setStyleSheet("font: 12pt \"Consolas\"");
+                });
         }
         timer->start((std::max)(1, blinkDelayMillis));
     }
@@ -105,15 +117,16 @@ static QString emem_prog_err_to_string(emem_prog_err_t err)
     return errors.isEmpty() ? QString("Unknown error") : errors.join("\n");
 }
 
-static void emulator_cpu_refresh(Emulator* e, QLineEdit* lineEditLocals[],
+static void cpu_refresh(IEMCUBackend* e, QLineEdit* lineEditLocals[],
     QLineEdit* lineEditGlobals[], const Ui::emulator& ui,
-    int blinkDelayMillis, bool blink, uint32_t err, bool programmed)
+    int blinkDelayMillis, bool blink, uint32_t err, bool showInstruction)
 {
     bool hex = ui.checkHexReg->isChecked();
 
     ui.lblRegPC->setText(regToString(e->CpuPC(), hex));
     ui.lblRegRA->setText(regToString(e->CpuRA(), hex));
     ui.lblRegSP->setText(regToString(e->CpuSP(), hex));
+    ui.lblRegFP->setText(regToString(e->CpuFP(), hex));
     ui.lblRegError->setText(regToString(e->CpuErr(), hex));
 
     ui.checkErrZero->setChecked(static_cast<uint32_t>(err) & ERR_ZERO_INSTR);
@@ -131,8 +144,8 @@ static void emulator_cpu_refresh(Emulator* e, QLineEdit* lineEditLocals[],
     uint32_t locals[32];
     uint32_t globals[32];
 
-    e->CpuRegisters(Emulator::CpuRegister::LOCAL, locals);
-    e->CpuRegisters(Emulator::CpuRegister::GLOBAL, globals);
+    e->CpuRegisters(IEMCUBackend::CpuRegister::LOCAL, locals);
+    e->CpuRegisters(IEMCUBackend::CpuRegister::GLOBAL, globals);
 
     for (uint8_t i = 0; i < 32; i++)
     {
@@ -148,57 +161,106 @@ static void emulator_cpu_refresh(Emulator* e, QLineEdit* lineEditLocals[],
         }
     }
 
-    if (programmed) 
-        ui.lblInstruction->setText(e->CpuDisassembleInstruction());
+    if (showInstruction)
+    {
+        ecpu_instr_t* current = e->CurrentInstruction();
+        if (current)
+            ui.lblInstruction->setText(e->CpuDisassembleInstruction(current));
+        else
+            ui.lblInstruction->clear();
+    }
+    else
+        ui.lblInstruction->clear();
 }
 
-static void startUartRxThread()
+// The terminal is a byte-stream console, not an editable text document.
+class UartTerminalInput : public QObject
 {
-    std::thread* uart_rx = new std::thread([&]()
+public:
+    UartTerminalInput(QPlainTextEdit* terminal,
+        std::function<void(const QByteArray&)> send)
+        : QObject(terminal), terminal(terminal), send(send)
+    {
+        terminal->installEventFilter(this);
+    }
+
+protected:
+    bool eventFilter(QObject* watched, QEvent* event) override
+    {
+        if (watched != terminal || event->type() != QEvent::KeyPress)
+            return QObject::eventFilter(watched, event);
+
+        auto* key = static_cast<QKeyEvent*>(event);
+        if (key->matches(QKeySequence::Paste))
         {
-            std::cout << "Started UART RX Thread from EMCU" << std::endl;
-            bool readDone = false;
-            while (true)
-            {
-                uint8_t byte_rx = EMCU_TransmitSerialByte(&readDone);
-                if (readDone)
-                {
-                    std::cout << byte_rx;
-                }
-                std::this_thread::yield();
-            }
-        });
-}
+            send(QApplication::clipboard()->text().toLatin1());
+            return true;
+        }
+        if (key->matches(QKeySequence::Copy) && terminal->textCursor().hasSelection())
+            return false;
+        if (key->matches(QKeySequence::SelectAll))
+            return false;
 
-#include <conio.h>
-#include <thread>
-#include <chrono>
+        QByteArray bytes;
+        switch (key->key())
+        {
+        case Qt::Key_Return:
+        case Qt::Key_Enter:     bytes = "\r"; break;
+        case Qt::Key_Backspace: bytes = "\b"; break;
+        case Qt::Key_Tab:       bytes = "\t"; break;
+        case Qt::Key_Escape:    bytes = "\x1b"; break;
+        default:
+            if ((key->modifiers() & Qt::ControlModifier) &&
+                !(key->modifiers() & Qt::AltModifier) &&
+                key->key() >= Qt::Key_A && key->key() <= Qt::Key_Z)
+                bytes.append(static_cast<char>(key->key() - Qt::Key_A + 1));
+            else if (!key->text().isEmpty())
+                bytes = key->text().toLatin1();
+            else
+                return false; // Allow navigation/selection in the console.
+            break;
+        }
+        if (!bytes.isEmpty())
+            send(bytes);
+        return true;
+    }
 
-static void startUartTxThread()
+private:
+    QPlainTextEdit* terminal;
+    std::function<void(const QByteArray&)> send;
+};
+
+// Only the emulator needs an RX polling worker. TX now comes from the UI.
+class EmulatorUartThreads
 {
-    std::thread([]()
-        {
-            std::cout << "Started UART TX Thread to EMCU" << std::endl;
+public:
+    ~EmulatorUartThreads() { stop(); }
 
-            while (true)
+    void start(Emulator* emulator)
+    {
+        if (running.exchange(true))
+            return;
+
+        rx = std::thread([this, emulator]()
             {
-                if (_kbhit())
+                while (running.load())
                 {
-                    int ch = _getch();
+                    if (!emulator->PollUart())
+                        std::this_thread::sleep_for(std::chrono::milliseconds(1));
+                }
+            });
+    }
 
-                    EMCU_ReceiveSerialByte(
-                        static_cast<uint8_t>(ch)
-                    );
-                }
-                else
-                {
-                    std::this_thread::sleep_for(
-                        std::chrono::milliseconds(1)
-                    );
-                }
-            }
-        }).detach();
-}
+    void stop()
+    {
+        running.store(false);
+        if (rx.joinable()) rx.join();
+    }
+
+private:
+    std::atomic<bool> running{ false };
+    std::thread rx;
+};
 
 int main(int argc, char* argv[])
 {
@@ -235,10 +297,45 @@ int main(int argc, char* argv[])
     };
 
     Emulator emulator;
-    Emulator* e = &emulator;
+    IEMCUBackend* e = &emulator;
+    // Keep a partially opened HW instance so a retry never opens the same port twice.
+    std::unique_ptr<EMCU_HW> hardware;
+    EMCU_HW* hw = nullptr; // Non-null only after BOTH ports have opened.
+    bool comOpen = false;
+    bool dbgOpen = false;
+    bool hwHalted = false; // Requested state, not an acknowledged CPU state.
+    EmulatorUartThreads uartThreads;
     auto& mutex = app.emulatorMutex;
 
-    ui.memoryLabel->AttachEmulator(e);
+    auto appendUart = [&](const QByteArray& bytes)
+        {
+            // Preserve stream boundaries: no automatic newline per RX chunk.
+            QString text = QString::fromLatin1(bytes.constData(), bytes.size());
+            text.remove(QChar('\r')); // CRLF -> LF (simple console, no ANSI emulation).
+            if (text.isEmpty())
+                return;
+            QTextCursor cursor = ui.terminalUart->textCursor();
+            cursor.movePosition(QTextCursor::End);
+            cursor.insertText(text);
+            ui.terminalUart->setTextCursor(cursor);
+            ui.terminalUart->ensureCursorVisible();
+        };
+
+    QObject::connect(&emulator, &IEMCUBackend::uartRx, &window,
+        [&](const QByteArray& bytes)
+        {
+            if (!hw) // Discard any queued RX events after switching to HW.
+                appendUart(bytes);
+        }, Qt::QueuedConnection);
+
+    UartTerminalInput terminalInput(ui.terminalUart,
+        [&](const QByteArray& bytes)
+        {
+            if (!e->UartWrite(bytes))
+                std::cerr << "UART TX failed" << std::endl;
+        });
+
+    ui.memoryLabel->AttachBackend(e);
     ui.videoLabel->AttachEmulator(e);
     app.memoryWidget = ui.memoryLabel;
     app.videoWidget = ui.videoLabel;
@@ -249,14 +346,14 @@ int main(int argc, char* argv[])
     bool programmed = false;
     uint32_t lastStepError = 0;
 
-    QObject::connect(e, &Emulator::stackPush, &window,
+    QObject::connect(&emulator, &Emulator::stackPush, &window,
         [&](uint32_t address, uint32_t value)
         {
             stackEntries.push_back({ address, value });
             stackDirty = true;
         }, Qt::DirectConnection);
 
-    QObject::connect(e, &Emulator::stackPop, &window, [&]()
+    QObject::connect(&emulator, &Emulator::stackPop, &window, [&]()
         {
             if (!stackEntries.empty())
                 stackEntries.pop_back();
@@ -264,7 +361,7 @@ int main(int argc, char* argv[])
         }, Qt::DirectConnection);
 
 
-    QObject::connect(e, &Emulator::vsync, &window, [&]()
+    QObject::connect(&emulator, &Emulator::vsync, &window, [&]()
         {
             vmemDirty = true;
         }, Qt::DirectConnection);
@@ -277,6 +374,8 @@ int main(int argc, char* argv[])
 
     QTimer slowTimer;
     slowTimer.setTimerType(Qt::PreciseTimer);
+    QTimer pendingStepTimer;
+    pendingStepTimer.setSingleShot(true);
     QTimer refreshTimer;
     refreshTimer.setInterval(50);
 
@@ -284,7 +383,8 @@ int main(int argc, char* argv[])
         {
             std::lock_guard<std::recursive_mutex> lock(mutex);
             const int blinkDelay = mode == RunMode::Fast ? 100 : ui.spinBoxRunDelay->value();
-            emulator_cpu_refresh(e, lineEditLocals, lineEditGlobals, ui, blinkDelay, blink, lastStepError, programmed);
+            cpu_refresh(e, lineEditLocals, lineEditGlobals, ui, blinkDelay, blink,
+                lastStepError, programmed || hw != nullptr);
 
             if (stackDirty)
             {
@@ -314,12 +414,18 @@ int main(int argc, char* argv[])
             ui.btnRunPause->setText(mode == RunMode::Slow ? "Stop" : "Run");
             ui.btnRunFast->setText(mode == RunMode::Fast ? "Stop Fast" : "Run Fast");
             ui.spinBoxRunDelay->setEnabled(mode != RunMode::Slow);
+            ui.btnSendFile->setEnabled(hw == nullptr);
+            ui.btnOpenHw->setEnabled(hw == nullptr);
+            ui.lineComPort->setEnabled(!comOpen);
+            ui.lineComPortDebug->setEnabled(!dbgOpen);
         };
 
     auto stopExecution = [&]()
         {
             slowTimer.stop();
-            refreshTimer.stop();
+            pendingStepTimer.stop();
+            if (!hw)
+                refreshTimer.stop();
             fastRunning.store(false, std::memory_order_relaxed);
             if (fastThread.joinable())
                 fastThread.join();
@@ -327,13 +433,38 @@ int main(int argc, char* argv[])
             updateControls();
         };
 
+    auto setHaltChecked = [&](bool checked)
+        {
+            const QSignalBlocker blocker(ui.checkHalt);
+            ui.checkHalt->setChecked(checked);
+        };
+
+    auto haltHardware = [&](bool force = false) -> bool
+        {
+            if (!hw)
+                return true;
+            if ((force || !hwHalted) && !hw->CpuHalt())
+            {
+                QMessageBox::warning(&window, "EMCU HW", "Cannot send HALT");
+                return false;
+            }
+            hwHalted = true;
+            setHaltChecked(true);
+            return true;
+        };
+
     auto stepOnce = [&]()
         {
+            // HW serial ports are owned by the GUI thread. Do not call them
+            // from the emulator's fast-execution worker.
             {
                 std::lock_guard<std::recursive_mutex> lock(mutex);
                 lastStepError = static_cast<uint32_t>(e->CpuStep());
             }
-            refresh_gui();
+            // The HW snapshot arrives asynchronously via readyRead().
+            // refreshTimer will display it, also while paused.
+            if (!hw)
+                refresh_gui();
         };
 
     QObject::connect(&slowTimer, &QTimer::timeout, &window, [&]()
@@ -342,15 +473,106 @@ int main(int argc, char* argv[])
                 stepOnce();
         });
 
+    QObject::connect(&pendingStepTimer, &QTimer::timeout, &window, [&]()
+        {
+            if (hw && hwHalted && mode == RunMode::Paused)
+                stepOnce();
+        });
+
     QObject::connect(&refreshTimer, &QTimer::timeout, &window, [&]()
         {
-            if (mode == RunMode::Fast)
+            if (hw || mode == RunMode::Fast)
                 refresh_gui();
+        });
+
+    QObject::connect(ui.btnOpenHw, &QCommandLinkButton::clicked, &window, [&](bool)
+        {
+            if (hw)
+                return;
+
+            const QString com = ui.lineComPort->text().trimmed();
+            const QString dbg = ui.lineComPortDebug->text().trimmed();
+            if (com.isEmpty() || dbg.isEmpty() || com.compare(dbg, Qt::CaseInsensitive) == 0)
+            {
+                QMessageBox::warning(&window, "EMCU HW", "Select two different COM ports");
+                return;
+            }
+
+            if (!hardware)
+            {
+                hardware.reset(new EMCU_HW());
+                QObject::connect(hardware.get(), &IEMCUBackend::uartRx, &window,
+                    [&](const QByteArray& bytes)
+                    {
+                        if (hw)
+                            appendUart(bytes);
+                    });
+            }
+
+            if (!comOpen)
+                comOpen = hardware->OpenComPort(com);
+            if (comOpen && !dbgOpen)
+                dbgOpen = hardware->OpenDbgPort(dbg);
+
+            if (!comOpen || !dbgOpen)
+            {
+                updateControls();
+                QMessageBox::critical(&window, "EMCU HW",
+                    QString("Cannot open %1. Emulator remains active.")
+                    .arg(!comOpen ? com : dbg));
+                return;
+            }
+
+            // Only switch after both ports are successfully opened.
+            stopExecution();
+            uartThreads.stop(); // join software UART RX before switching
+            hw = hardware.get();
+            e = hw;
+            ui.terminalUart->clear();
+            QObject::disconnect(&emulator, nullptr, &window, nullptr);
+            ui.memoryLabel->AttachBackend(e);
+            ui.videoLabel->AttachEmulator(e);
+            ui.memoryLabel->AttachElf(nullptr);
+            stackEntries.clear();
+            stackDirty = true;
+            vmemDirty = true;
+            programmed = false;
+            lastStepError = 0;
+            ui.lblProgrammedStatus->setText("NOT PROGRAMMED");
+            ui.lblProgrammedStatus->setStyleSheet("background: #000000; color: #ffff00");
+            window.setWindowTitle("EMCU Debugger - Hardware");
+            ui.btnOpenHw->setText("HW Open");
+
+            if (ui.checkHalt->isChecked())
+                haltHardware();
+
+            refreshTimer.start();
+            refresh_gui(false);
+            updateControls();
+        });
+
+    QObject::connect(ui.checkHalt, &QCheckBox::toggled, &window, [&](bool checked)
+        {
+            // Before Open HW this checkbox is just a connection preference.
+            // Unchecking does not resume the CPU: Run Fast explicitly does that.
+            if (hw && checked)
+            {
+                stopExecution();
+                haltHardware(true);
+            }
         });
 
     QObject::connect(ui.btnStep, &QCommandLinkButton::clicked, &window, [&](bool)
         {
             stopExecution();
+            if (hw && !hwHalted)
+            {
+                // Allow the asynchronous HALT/dump exchange to settle before STEP.
+                // This is a fixed guard, not a protocol acknowledgment.
+                if (haltHardware())
+                    pendingStepTimer.start(10);
+                return;
+            }
             stepOnce();
         });
 
@@ -360,20 +582,40 @@ int main(int argc, char* argv[])
             stopExecution();
             if (!wasSlow)
             {
+                if (hw && !haltHardware())
+                    return;
                 mode = RunMode::Slow;
                 slowTimer.start((std::max)(1, ui.spinBoxRunDelay->value()));
                 updateControls();
             }
             else
-            {
                 refresh_gui();
-            }
         });
 
     QObject::connect(ui.btnRunFast, &QCommandLinkButton::clicked, &window, [&](bool)
         {
             const bool wasFast = mode == RunMode::Fast;
             stopExecution();
+            if (hw)
+            {
+                if (wasFast)
+                {
+                    haltHardware();
+                    return;
+                }
+                // One single CONTINUE command. No fast worker, no STEP polling.
+                if (!hw->CpuContinue())
+                {
+                    QMessageBox::warning(&window, "EMCU HW", "Cannot send CONTINUE");
+                    return;
+                }
+                hwHalted = false;
+                setHaltChecked(false);
+                mode = RunMode::Fast;
+                updateControls();
+                return;
+            }
+
             if (wasFast)
             {
                 refresh_gui();
@@ -393,7 +635,7 @@ int main(int argc, char* argv[])
                             {
                                 if (!fastRunning.load(std::memory_order_relaxed))
                                     break;
-                                lastStepError = static_cast<uint32_t>(e->CpuStep());
+                                lastStepError = static_cast<uint32_t>(emulator.CpuStep());
                             }
                         }
                         std::this_thread::yield();
@@ -407,13 +649,17 @@ int main(int argc, char* argv[])
         {
             refresh_gui(false);
         });
-    emem_elf_hdr_t* elf = new emem_elf_hdr_t();
+    std::unique_ptr<emem_elf_hdr_t> loadedElf;
+    QByteArray loadedText;
+    QByteArray loadedData;
 
     QObject::connect(ui.btnLoadElf, &QCommandLinkButton::clicked, &window, [&](bool)
         {
-            stopExecution();
+            // A running hardware bootloader must remain running during UART loading.
+            if (!hw || mode != RunMode::Fast)
+                stopExecution();
             refresh_gui(false);
-            
+
 
             QString path = QFileDialog::getOpenFileName(
                 &window,
@@ -431,6 +677,8 @@ int main(int argc, char* argv[])
                 return;
             }
 
+            std::unique_ptr<emem_elf_hdr_t> candidateElf(new emem_elf_hdr_t{});
+            emem_elf_hdr_t* elf = candidateElf.get();
             if (file.read(reinterpret_cast<char*>(&elf->elf_size), sizeof(uint32_t)) != sizeof(uint32_t) ||
                 file.read(reinterpret_cast<char*>(&elf->data_size), sizeof(uint32_t)) != sizeof(uint32_t) ||
                 file.read(reinterpret_cast<char*>(&elf->text_base), sizeof(uint32_t)) != sizeof(uint32_t) ||
@@ -472,7 +720,10 @@ int main(int argc, char* argv[])
                 refresh_gui(false);
 
 
-                ui.memoryLabel->AttachElf(elf);
+                loadedText.swap(text);
+                loadedData.swap(data);
+                loadedElf.swap(candidateElf);
+                ui.memoryLabel->AttachElf(loadedElf.get());
                 ui.lblProgrammedStatus->setText("PROGRAMMED");
                 ui.lblProgrammedStatus->setStyleSheet("background: #000000;\ncolor: #00ff00");
             }
@@ -484,6 +735,8 @@ int main(int argc, char* argv[])
         });
     QObject::connect(ui.btnSendFile, &QCommandLinkButton::clicked, &window, [&](bool)
         {
+            if (hw)
+                return;
 
             QString path = QFileDialog::getOpenFileName(
                 &window,
@@ -505,7 +758,7 @@ int main(int argc, char* argv[])
             while (!file.atEnd())
             {
                 file.read(&read, 1);
-                EMCU_ReceiveSerialByte(read);
+                e->UartWrite(QByteArray(1, read));
                 std::cout << ".";
             }
 
@@ -517,15 +770,18 @@ int main(int argc, char* argv[])
     refresh_gui(false);
     updateControls();
 
-    startUartRxThread();
-    startUartTxThread();
+    if (!hw)
+        uartThreads.start(&emulator);
 
     window.show();
     const int result = app.exec();
 
     stopExecution();
+    refreshTimer.stop();
+    uartThreads.stop();
     QObject::disconnect(e, nullptr, &window, nullptr);
-    ui.memoryLabel->AttachEmulator(nullptr);
+    ui.memoryLabel->AttachElf(nullptr);
+    ui.memoryLabel->AttachBackend(nullptr);
     ui.videoLabel->AttachEmulator(nullptr);
     app.memoryWidget = nullptr;
     app.videoWidget = nullptr;

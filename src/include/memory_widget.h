@@ -3,6 +3,7 @@
 #include <QLabel>
 #include <QPaintEvent>
 #include <QPainter>
+#include <QList>
 
 #include "IEMCUBackend.h"
 
@@ -15,12 +16,13 @@ public:
     ~MemoryWidget() override = default;
 
     void AttachBackend(IEMCUBackend* backend);
-    void AttachElf(emem_elf_hdr_t* elf);
+    void AddElf(emem_elf_hdr_t* elf);
+    void ClearElfs();
 
 protected:
     void paintEvent(QPaintEvent* event) override;
 
 private:
     IEMCUBackend* _backend;
-    emem_elf_hdr_t* _elf;
+    QList<emem_elf_hdr_t*> _elf_list;
 };

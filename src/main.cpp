@@ -21,6 +21,7 @@
 #include <algorithm>
 #include <QByteArray>
 #include <QResource>
+#include <QDebug>
 #include <iostream>
 #include "IEMCUBackend.h"
 #include "emulator.h"
@@ -528,11 +529,11 @@ int main(int argc, char* argv[])
             uartThreads.stop(); // join software UART RX before switching
             hw = hardware.get();
             e = hw;
+            ui.memoryLabel->ClearElfs();
             ui.terminalUart->clear();
             QObject::disconnect(&emulator, nullptr, &window, nullptr);
             ui.memoryLabel->AttachBackend(e);
             ui.videoLabel->AttachEmulator(e);
-            ui.memoryLabel->AttachElf(nullptr);
             stackEntries.clear();
             stackDirty = true;
             vmemDirty = true;
@@ -723,7 +724,7 @@ int main(int argc, char* argv[])
                 loadedText.swap(text);
                 loadedData.swap(data);
                 loadedElf.swap(candidateElf);
-                ui.memoryLabel->AttachElf(loadedElf.get());
+                ui.memoryLabel->AddElf(loadedElf.get());
                 ui.lblProgrammedStatus->setText("PROGRAMMED");
                 ui.lblProgrammedStatus->setStyleSheet("background: #000000;\ncolor: #00ff00");
             }
@@ -735,9 +736,6 @@ int main(int argc, char* argv[])
         });
     QObject::connect(ui.btnSendFile, &QCommandLinkButton::clicked, &window, [&](bool)
         {
-            if (hw)
-                return;
-
             QString path = QFileDialog::getOpenFileName(
                 &window,
                 "File",
@@ -753,18 +751,36 @@ int main(int argc, char* argv[])
                 QMessageBox::critical(&window, "EELF Error", file.errorString());
                 return;
             }
+            
+            const QByteArray content = file.readAll();
 
-            char read;
-            while (!file.atEnd())
+            emem_elf_hdr_t elf{};
+            bool isElf = false;
+
+            if (content.size() >= sizeof(elf))
             {
-                file.read(&read, 1);
-                e->UartWrite(QByteArray(1, read));
-                std::cout << ".";
+                std::memcpy(&elf, content.constData(), 16);
+
+                isElf =
+                    elf.elf_size == content.size() - 16 &&
+                    elf.data_size <= elf.elf_size &&
+                    (elf.elf_size - elf.data_size) >= sizeof(ecpu_instr_t) &&
+                    (elf.elf_size - elf.data_size) % sizeof(ecpu_instr_t) == 0;
+            }
+
+            e->UartWrite(content);
+
+            if (isElf)
+            {
+                ui.memoryLabel->AddElf(&elf);
+
+                ui.lblProgrammedStatus->setText("PROGRAMMED");
+                ui.lblProgrammedStatus->setStyleSheet(
+                    "background: #000000;\ncolor: #00ff00"
+                );
             }
 
             file.close();
-
-            std::cout << "Done\n";
         });
 
     refresh_gui(false);
@@ -780,7 +796,6 @@ int main(int argc, char* argv[])
     refreshTimer.stop();
     uartThreads.stop();
     QObject::disconnect(e, nullptr, &window, nullptr);
-    ui.memoryLabel->AttachElf(nullptr);
     ui.memoryLabel->AttachBackend(nullptr);
     ui.videoLabel->AttachEmulator(nullptr);
     app.memoryWidget = nullptr;

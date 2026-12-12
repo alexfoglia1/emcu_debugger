@@ -1747,7 +1747,7 @@ color: #00ff00</string>
        <string notr="true">font: 12pt &quot;Consolas&quot;;</string>
       </property>
       <property name="text">
-       <string>COM12</string>
+       <string>COM13</string>
       </property>
      </widget>
     </item>

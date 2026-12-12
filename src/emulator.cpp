@@ -31,7 +31,7 @@ Emulator::Emulator()
 
 	std::memcpy(_firmware->text, payload, loaded->elf_size - loaded->data_size);
 	std::memcpy(_firmware->data, payload + loaded->elf_size - loaded->data_size, _firmware->data_size);
-	
+
 	EMCU_init(_firmware);
 }
 
@@ -41,14 +41,6 @@ uint32_t Emulator::MemoryRamSize()
 	mem_read_map(&map);
 
 	return map.ram.size;
-}
-
-uint32_t Emulator::MemoryRomSize()
-{
-	emem_map_t map;
-	mem_read_map(&map);
-
-	return map.rom.size;
 }
 
 uint32_t Emulator::MemoryVMemSize()
@@ -72,7 +64,7 @@ uint32_t Emulator::MemoryTotalSize()
 	emem_map_t map;
 	mem_read_map(&map);
 
-	return map.ram.size + map.rom.size + map.vmem.size + map.vmem_flags.size;
+	return map.ram.size + map.vmem.size + map.vmem_flags.size;
 }
 
 uint32_t Emulator::MemoryRamBase()
@@ -81,14 +73,6 @@ uint32_t Emulator::MemoryRamBase()
 	mem_read_map(&map);
 
 	return map.ram.base;
-}
-
-uint32_t Emulator::MemoryRomBase()
-{
-	emem_map_t map;
-	mem_read_map(&map);
-
-	return map.rom.base;
 }
 
 uint32_t Emulator::MemoryVMemBase()

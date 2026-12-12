@@ -23,11 +23,6 @@ uint32_t EMCU_HW::MemoryRamSize()
 	return RAM_SIZE;
 }
 
-uint32_t EMCU_HW::MemoryRomSize()
-{
-	return ROM_SIZE;
-}
-
 uint32_t EMCU_HW::MemoryVMemSize()
 {
 	return VMEM_SIZE;
@@ -46,11 +41,6 @@ uint32_t EMCU_HW::MemoryTotalSize()
 uint32_t EMCU_HW::MemoryRamBase()
 {
 	return RAM_BASE;
-}
-
-uint32_t EMCU_HW::MemoryRomBase()
-{
-	return ROM_BASE;
 }
 
 uint32_t EMCU_HW::MemoryVMemBase()

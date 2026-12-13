@@ -4,6 +4,8 @@
 
 #include "IEMCUBackend.h"
 
+#include <queue>
+
 class Emulator : public IEMCUBackend
 {
 	Q_OBJECT
@@ -42,4 +44,5 @@ public:
 
 private:
 	emem_elf_hdr_t* _firmware;
+	std::queue<uint8_t> _uartPendingTx;
 };

@@ -178,6 +178,12 @@ void Emulator::CpuRegisters(Emulator::CpuRegister type, uint32_t registers[32])
 
 ecpu_errcode_t Emulator::CpuStep()
 {
+	if (!_uartPendingTx.empty() && EMCU_UartRxAvailable() < 255)
+	{
+		EMCU_ReceiveSerialByte(_uartPendingTx.front());
+		_uartPendingTx.pop();
+	}
+
 	ecpu_reg_file_t reg_km1;
 	cpu_read_reg_file(&reg_km1);
 
@@ -254,7 +260,7 @@ bool Emulator::PollUart()
 bool Emulator::UartWrite(const QByteArray& data)
 {
 	for (char byte : data)
-		EMCU_ReceiveSerialByte(static_cast<uint8_t>(byte));
+		_uartPendingTx.push(static_cast<uint8_t>(byte));
 
 	return true;
 }

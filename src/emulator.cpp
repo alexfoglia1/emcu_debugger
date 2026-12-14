@@ -33,6 +33,20 @@ Emulator::Emulator()
 	std::memcpy(_firmware->data, payload + loaded->elf_size - loaded->data_size, _firmware->data_size);
 
 	EMCU_init(_firmware);
+
+	_displayTimer = new QTimer();
+	_displayTimer->setTimerType(Qt::PreciseTimer);
+	_displayTimer->setInterval(16); // 60 HZ VGA
+
+	connect(_displayTimer, &QTimer::timeout, [=]() {
+		if (_displayMutex.tryLock(16))
+		{
+			emit this->vsync();
+			_displayMutex.unlock();
+		}
+	});
+
+	_displayTimer->start();
 }
 
 uint32_t Emulator::MemoryRamSize()
@@ -59,12 +73,20 @@ uint32_t Emulator::MemoryStackSize()
 	return reg.sp;
 }
 
+uint32_t Emulator::MemoryPaletteSize()
+{
+	emem_map_t map;
+	mem_read_map(&map);
+
+	return map.palette.size;
+}
+
 uint32_t Emulator::MemoryTotalSize()
 {
 	emem_map_t map;
 	mem_read_map(&map);
 
-	return map.ram.size + map.vmem.size + map.vmem_flags.size;
+	return map.ram.size + map.vmem.size + map.palette.size;
 }
 
 uint32_t Emulator::MemoryRamBase()
@@ -91,12 +113,12 @@ uint32_t Emulator::MemoryStackBase()
 	return reg.fp;
 }
 
-uint8_t Emulator::MemoryVmemFlags()
+uint32_t Emulator::MemoryPaletteBase()
 {
 	emem_map_t map;
 	mem_read_map(&map);
 
-	return map.vmem_flags.segment[0];
+	return map.palette.base;
 }
 
 const uint8_t* Emulator::MemoryGetVMemPtr()
@@ -105,6 +127,14 @@ const uint8_t* Emulator::MemoryGetVMemPtr()
 	mem_read_map(&map);
 
 	return map.vmem.segment;
+}
+
+const uint8_t* Emulator::MemoryGetPalettePtr()
+{
+	emem_map_t map;
+	mem_read_map(&map);
+
+	return map.palette.segment;
 }
 
 emem_prog_err_t Emulator::LoadElf(emem_elf_hdr_t* elf)
@@ -189,7 +219,10 @@ ecpu_errcode_t Emulator::CpuStep()
 
 	fetch();
 	decode();
-	execute();
+
+	_displayMutex.lock();
+		execute();
+	_displayMutex.unlock();
 
 	ecpu_reg_file_t reg;
 	cpu_read_reg_file(&reg);
@@ -207,11 +240,6 @@ ecpu_errcode_t Emulator::CpuStep()
 
 	emem_map_t mem_k;
 	mem_read_map(&mem_k);
-	if (mem_k.vmem_flags.segment[0] & VMEM_FLAG_VSYNC)
-	{
-		mem_k.vmem_flags.segment[0] ^= VMEM_FLAG_VSYNC;
-		emit vsync();
-	}
 
 	return static_cast<ecpu_errcode_t>(reg.error);
 }

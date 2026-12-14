@@ -6,7 +6,7 @@
    <rect>
     <x>0</x>
     <y>0</y>
-    <width>1651</width>
+    <width>1517</width>
     <height>982</height>
    </rect>
   </property>
@@ -1352,7 +1352,7 @@
   <widget class="QWidget" name="horizontalLayoutWidget_3">
    <property name="geometry">
     <rect>
-     <x>1300</x>
+     <x>1160</x>
      <y>0</y>
      <width>341</width>
      <height>38</height>
@@ -1413,10 +1413,10 @@ color: #ffff00</string>
   <widget class="VideoWidget" name="videoLabel">
    <property name="geometry">
     <rect>
-     <x>1130</x>
+     <x>1180</x>
      <y>50</y>
-     <width>512</width>
-     <height>512</height>
+     <width>320</width>
+     <height>240</height>
     </rect>
    </property>
    <property name="styleSheet">
@@ -1606,45 +1606,10 @@ color: #00ff00</string>
     </item>
    </layout>
   </widget>
-  <widget class="QLabel" name="label_11">
-   <property name="geometry">
-    <rect>
-     <x>1387</x>
-     <y>570</y>
-     <width>101</width>
-     <height>27</height>
-    </rect>
-   </property>
-   <property name="styleSheet">
-    <string notr="true">font: 12pt &quot;Consolas&quot;;</string>
-   </property>
-   <property name="text">
-    <string>VMEM FLAGS</string>
-   </property>
-  </widget>
-  <widget class="QLineEdit" name="lblVmemFlags">
-   <property name="enabled">
-    <bool>false</bool>
-   </property>
-   <property name="geometry">
-    <rect>
-     <x>1500</x>
-     <y>570</y>
-     <width>136</width>
-     <height>27</height>
-    </rect>
-   </property>
-   <property name="styleSheet">
-    <string notr="true">font: 12pt &quot;Consolas&quot;;</string>
-   </property>
-   <property name="text">
-    <string>0</string>
-   </property>
-  </widget>
   <widget class="QCommandLinkButton" name="btnSendFile">
    <property name="geometry">
     <rect>
-     <x>1130</x>
+     <x>990</x>
      <y>0</y>
      <width>168</width>
      <height>36</height>

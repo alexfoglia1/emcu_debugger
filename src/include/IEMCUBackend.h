@@ -17,16 +17,16 @@ public:
 
 	IEMCUBackend() {};
 
-	virtual uint32_t MemoryRamSize() { return 0; };
-	virtual uint32_t MemoryVMemSize() { return 0; };
-	virtual uint32_t MemoryStackSize() { return 0; };
-	virtual uint32_t MemoryTotalSize() { return 0; };
+	virtual uint32_t MemoryRamSize() { return 0; }
+	virtual uint32_t MemoryVMemSize() { return 0; }
+	virtual uint32_t MemoryStackSize() { return 0; }
+	virtual uint32_t MemoryPaletteSize() { return 0; }
+	virtual uint32_t MemoryTotalSize() { return 0; }
 
-	virtual uint32_t MemoryRamBase() { return 0; };
-	virtual uint32_t MemoryVMemBase() { return 0; };
-	virtual uint32_t MemoryStackBase() { return 0; };
-
-	virtual uint8_t  MemoryVmemFlags() { return 0; };
+	virtual uint32_t MemoryRamBase() { return 0; }
+	virtual uint32_t MemoryVMemBase() { return 0; }
+	virtual uint32_t MemoryStackBase() { return 0; }
+	virtual uint32_t MemoryPaletteBase() { return 0; }
 
 	virtual uint32_t MemoryBootloaderBase() { return emem_reserved_addr_t::MEM_ADDR_BOOTLOADER_BASE; }
 	virtual uint32_t MemoryBootloaderSize() { return emem_reserved_addr_t::MEM_ADDR_BOOT_RXBUF_END - emem_reserved_addr_t::MEM_ADDR_BOOTLOADER_BASE + 1; }
@@ -35,6 +35,7 @@ public:
 	virtual uint32_t MemoryAppBase() { return emem_reserved_addr_t::MEM_ADDR_APP_BASE; };
 
 	virtual const uint8_t* MemoryGetVMemPtr() { return NULL; }; // Solo perchè per disegnare sennò ci vuole 20 anni
+	virtual const uint8_t* MemoryGetPalettePtr() { return NULL; }
 
 	virtual emem_prog_err_t LoadElf(emem_elf_hdr_t* hdr) { return emem_prog_err_t::EMEM_PROG_NO_ERROR; };
 

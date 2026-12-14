@@ -140,8 +140,6 @@ static void cpu_refresh(IEMCUBackend* e, QLineEdit* lineEditLocals[],
     ui.checkErrOverflow->setChecked(static_cast<uint32_t>(err) & ERR_OVERFLOW);
     ui.checkErrUnderflow->setChecked(static_cast<uint32_t>(err) & ERR_UNDERFLOW);
 
-    ui.lblVmemFlags->setText(regToString(static_cast<uint32_t>(e->MemoryVmemFlags()), hex));
-
     uint32_t locals[32];
     uint32_t globals[32];
 

@@ -33,6 +33,11 @@ uint32_t EMCU_HW::MemoryStackSize()
 	return 0; // Not yet implemented verilog
 }
 
+uint32_t EMCU_HW::MemoryPaletteSize()
+{
+	return PALETTE_SIZE;
+}
+
 uint32_t EMCU_HW::MemoryTotalSize()
 {
 	return TOTAL_MEMORY_SIZE;
@@ -53,14 +58,19 @@ uint32_t EMCU_HW::MemoryStackBase()
 	return _framePointer;
 }
 
-uint8_t EMCU_HW::MemoryVmemFlags()
+uint32_t EMCU_HW::MemoryPaletteBase()
 {
-	return 0; // Not yet implemented verilog
+	return PALETTE_BASE;
 }
 
 const uint8_t* EMCU_HW::MemoryGetVMemPtr()
 {
 	return 0; // Not yet implemented verilog ( never will )
+}
+
+const uint8_t* EMCU_HW::MemoryGetPalettePtr()
+{
+	return NULL; // Not yet implemented verilog ( never will )
 }
 
 emem_prog_err_t EMCU_HW::LoadElf(emem_elf_hdr_t* elf)
@@ -268,7 +278,7 @@ void EMCU_HW::onDbgRx()
 
 	if (_rxState == emcu_debug_rx_state_t::IDLE)
 	{
-		printf("[DEBUG] > %s ", qba.toStdString().c_str());
+		printf("%s", qba.toStdString().c_str());
 	}
 
 	for (auto& byte : qba)

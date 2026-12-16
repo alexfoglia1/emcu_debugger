@@ -13,8 +13,7 @@ EMCU_HW::EMCU_HW()
 
 	_lastSnapshot = { 0 };
 	memset(&_lastRegisters, 0x00, sizeof(uint32_t) * 64);
-	_returnAddress = 0;
-	_framePointer = 0;
+
 	_rxState = emcu_debug_rx_state_t::IDLE;
 }
 
@@ -55,7 +54,7 @@ uint32_t EMCU_HW::MemoryVMemBase()
 
 uint32_t EMCU_HW::MemoryStackBase()
 {
-	return _framePointer;
+	return _lastSnapshot.fp;
 }
 
 uint32_t EMCU_HW::MemoryPaletteBase()
@@ -95,22 +94,22 @@ uint32_t EMCU_HW::CpuPC()
 
 uint32_t EMCU_HW::CpuRA()
 {
-	return _returnAddress;
+	return _lastSnapshot.ra;
 }
 
 uint32_t EMCU_HW::CpuFP()
 {
-	return _framePointer;
+	return _lastSnapshot.fp;
 }
 
 uint32_t EMCU_HW::CpuSP()
 {
-	return 0; // Not yet implemented verilog
+	return _lastSnapshot.sp;
 }
 
 uint32_t EMCU_HW::CpuErr()
 {
-	return 0; // Not yet implemented verilog
+	return _lastSnapshot.regerr;
 }
 
 void EMCU_HW::CpuRegisters(IEMCUBackend::CpuRegister type, uint32_t registers[32])
@@ -127,12 +126,7 @@ void EMCU_HW::CpuRegisters(IEMCUBackend::CpuRegister type, uint32_t registers[32
 
 ecpu_instr_t* EMCU_HW::CurrentInstruction()
 {
-	ecpu_instr_t* current = new ecpu_instr_t;
-	
-	current->opcode = _lastSnapshot.opcode;
-	current->op1.Val = _lastSnapshot.op1;
-	current->op2.Val = _lastSnapshot.op2;
-	current->op3.Val = _lastSnapshot.op3;
+	ecpu_instr_t* current = reinterpret_cast<ecpu_instr_t*>(&_lastSnapshot.opcode);
 
 	return current;
 }
@@ -140,7 +134,7 @@ ecpu_instr_t* EMCU_HW::CurrentInstruction()
 ecpu_errcode_t EMCU_HW::CpuStep()
 {
 	ecpu_errcode_t assert_all = static_cast<ecpu_errcode_t>(ecpu_errcode_t::ERR_ILLG_INSTR  |
-															ecpu_errcode_t::ERR_MLFM_INSTR  |
+															ecpu_errcode_t::ERR_ALU_INV_OP  |
 															ecpu_errcode_t::ERR_OVERFLOW    |
 															ecpu_errcode_t::ERR_PC_OOB      |
 															ecpu_errcode_t::ERR_RF_OOB      |
@@ -155,7 +149,7 @@ ecpu_errcode_t EMCU_HW::CpuStep()
 		_comPortDbg->write("p", 1);
 		_comPortDbg->flush();
 
-		return ecpu_errcode_t::ERR_NO_ERROR;
+		return static_cast<ecpu_errcode_t>(_lastSnapshot.regerr);
 	}
 
 	return assert_all;
@@ -181,6 +175,9 @@ bool EMCU_HW::CpuContinue()
 	if (_comPortDbg)
 	{
 		_comPortDbg->write("c", 1);
+		_comPortDbg->flush();
+		_comPortDbg->write("p", 1);
+		_comPortDbg->flush();
 		return true;
 	}
 
@@ -201,8 +198,6 @@ bool EMCU_HW::UartWrite(const QByteArray& data)
 QString EMCU_HW::CpuDisassembleInstruction(ecpu_instr_t* current)
 {
 	QString disassembled = IEMCUBackend::CpuDisassembleInstruction(current);
-	delete current;
-
 	return disassembled;
 }
 
@@ -290,6 +285,7 @@ void EMCU_HW::onDbgRx()
 void EMCU_HW::update_dbg_rx_fsm(const quint8& byte_rx)
 {
 	static int _rxBytes = 0;
+	static int _spKm1 = 0;
 	static quint8 _rxBuffer[sizeof(emcu_debug_packet_t)];
 
 	switch (_rxState)
@@ -306,39 +302,41 @@ void EMCU_HW::update_dbg_rx_fsm(const quint8& byte_rx)
 		_rxBytes += 1;
 		if (_rxBytes == sizeof(emcu_debug_packet_t))
 		{
+			_spKm1 = _lastSnapshot.sp;
+
 			std::memcpy(&_lastSnapshot, _rxBuffer, sizeof(emcu_debug_packet_t));
 
 			_lastSnapshot.program_counter = qFromBigEndian(_lastSnapshot.program_counter);
 			_lastSnapshot.op1 = qFromBigEndian(_lastSnapshot.op1);
 			_lastSnapshot.op2 = qFromBigEndian(_lastSnapshot.op2);
 			_lastSnapshot.op3 = qFromBigEndian(_lastSnapshot.op3);
+			_lastSnapshot.regerr = qFromBigEndian(_lastSnapshot.regerr);
 			_lastSnapshot.rf_read_data_1 = qFromBigEndian(_lastSnapshot.rf_read_data_1);
 			_lastSnapshot.rf_read_data_2 = qFromBigEndian(_lastSnapshot.rf_read_data_2);
+			_lastSnapshot.rf_read_addr_1 = qFromBigEndian<uint16_t>(_lastSnapshot.rf_read_addr_1);
+			_lastSnapshot.rf_read_addr_2 = qFromBigEndian<uint16_t>(_lastSnapshot.rf_read_addr_2);
+			_lastSnapshot.fp = qFromBigEndian(_lastSnapshot.fp);
+			_lastSnapshot.sp = qFromBigEndian(_lastSnapshot.sp);
+			_lastSnapshot.ra = qFromBigEndian(_lastSnapshot.ra);
 
 			if (_lastSnapshot.rf_read_addr_1 < 64)
 				_lastRegisters[_lastSnapshot.rf_read_addr_1] =
 				_lastSnapshot.rf_read_data_1;
-			else if (_lastSnapshot.rf_read_addr_1 == 64)
-			{
-				_returnAddress = _lastSnapshot.rf_read_data_1;
-			}
-			else if (_lastSnapshot.rf_read_addr_1 == 128)
-			{
-				_framePointer = _lastSnapshot.rf_read_data_1;
-			}
 
 			if (_lastSnapshot.rf_read_addr_2 < 64)
 				_lastRegisters[_lastSnapshot.rf_read_addr_2] =
 				_lastSnapshot.rf_read_data_2;
-			else if (_lastSnapshot.rf_read_addr_2 == 64)
-			{
-				_returnAddress = _lastSnapshot.rf_read_data_2;
-			}
-			else if (_lastSnapshot.rf_read_addr_2 == 128)
-			{
-				_framePointer = _lastSnapshot.rf_read_data_2;
-			}
 
+			if (_lastSnapshot.sp > _spKm1)
+			{
+				emit stackPush(_spKm1, _lastSnapshot.op1 == 0x40 ? _lastSnapshot.ra :
+									    _lastRegisters[_lastSnapshot.op1]);
+			}
+			
+			if (_lastSnapshot.sp < _spKm1)
+			{
+				emit stackPop();
+			}
 
 			_rxState = emcu_debug_rx_state_t::WAIT_SYNC;
 		}

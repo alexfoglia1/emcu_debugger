@@ -14,10 +14,14 @@ typedef struct
 	uint32_t op1;
 	uint32_t op2;
 	uint32_t op3;
+	uint32_t regerr;
 	uint32_t rf_read_data_1;
 	uint32_t rf_read_data_2;
-	uint8_t  rf_read_addr_1;
-	uint8_t  rf_read_addr_2;
+	uint16_t rf_read_addr_1;
+	uint16_t rf_read_addr_2;
+	uint32_t ra;
+	uint32_t sp;
+	uint32_t fp;
 } emcu_debug_packet_t;
 
 #pragma pack(pop)
@@ -74,8 +78,6 @@ private:
 	QSerialPort* _comPort;
 	emcu_debug_packet_t _lastSnapshot;
 	uint32_t _lastRegisters[64];
-	uint32_t _returnAddress;
-	uint32_t _framePointer;
 	emcu_debug_rx_state_t _rxState;
 
 	void update_dbg_rx_fsm(const quint8& byte_rx);

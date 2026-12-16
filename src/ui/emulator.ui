@@ -142,12 +142,12 @@
        </widget>
       </item>
       <item>
-       <widget class="QCheckBox" name="checkErrMalformed">
+       <widget class="QCheckBox" name="checkErrAluInvalid">
         <property name="enabled">
          <bool>false</bool>
         </property>
         <property name="text">
-         <string>Malformed</string>
+         <string>ALU Invalid Op</string>
         </property>
        </widget>
       </item>

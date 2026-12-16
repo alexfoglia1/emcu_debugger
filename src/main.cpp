@@ -132,7 +132,7 @@ static void cpu_refresh(IEMCUBackend* e, QLineEdit* lineEditLocals[],
 
     ui.checkErrZero->setChecked(static_cast<uint32_t>(err) & ERR_ZERO_INSTR);
     ui.checkErrIllegal->setChecked(static_cast<uint32_t>(err) & ERR_ILLG_INSTR);
-    ui.checkErrMalformed->setChecked(static_cast<uint32_t>(err) & ERR_MLFM_INSTR);
+    ui.checkErrAluInvalid->setChecked(static_cast<uint32_t>(err) & ERR_ALU_INV_OP);
     ui.checkErrInvalidPtr->setChecked(static_cast<uint32_t>(err) & ERR_UNVALID_PTR);
     ui.checkErrPCOutOfBounds->setChecked(static_cast<uint32_t>(err) & ERR_PC_OOB);
     ui.checkErrRFOutOfBounds->setChecked(static_cast<uint32_t>(err) & ERR_RF_OOB);
@@ -383,7 +383,7 @@ int main(int argc, char* argv[])
             std::lock_guard<std::recursive_mutex> lock(mutex);
             const int blinkDelay = mode == RunMode::Fast ? 100 : ui.spinBoxRunDelay->value();
             cpu_refresh(e, lineEditLocals, lineEditGlobals, ui, blinkDelay, blink,
-                lastStepError, programmed || hw != nullptr);
+                lastStepError, true);
 
             if (stackDirty)
             {
@@ -506,6 +506,20 @@ int main(int argc, char* argv[])
                         if (hw)
                             appendUart(bytes);
                     });
+
+                QObject::connect(hardware.get(), &Emulator::stackPush, &window,
+                    [&](uint32_t address, uint32_t value)
+                    {
+                        stackEntries.push_back({ address, value });
+                        stackDirty = true;
+                    }, Qt::DirectConnection);
+
+                QObject::connect(hardware.get(), &Emulator::stackPop, &window, [&]()
+                    {
+                        if (!stackEntries.empty())
+                            stackEntries.pop_back();
+                        stackDirty = true;
+                    }, Qt::DirectConnection);
             }
 
             if (!comOpen)

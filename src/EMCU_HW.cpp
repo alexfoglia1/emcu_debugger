@@ -330,7 +330,7 @@ void EMCU_HW::update_dbg_rx_fsm(const quint8& byte_rx)
 			if (_lastSnapshot.sp > _spKm1)
 			{
 				emit stackPush(_spKm1, _lastSnapshot.op1 == 0x40 ? _lastSnapshot.ra :
-									    _lastRegisters[_lastSnapshot.op1]);
+									    _lastSnapshot.op1 > 63 ? 0 : _lastRegisters[_lastSnapshot.op1]);
 			}
 			
 			if (_lastSnapshot.sp < _spKm1)

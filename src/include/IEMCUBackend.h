@@ -18,12 +18,14 @@ public:
 	IEMCUBackend() {};
 
 	virtual uint32_t MemoryRamSize() { return 0; }
+	virtual uint32_t MemorySDRamSize() { return 0; }
 	virtual uint32_t MemoryVMemSize() { return 0; }
 	virtual uint32_t MemoryStackSize() { return 0; }
 	virtual uint32_t MemoryPaletteSize() { return 0; }
 	virtual uint32_t MemoryTotalSize() { return 0; }
 
 	virtual uint32_t MemoryRamBase() { return 0; }
+	virtual uint32_t MemorySDRamBase() { return 0; }
 	virtual uint32_t MemoryVMemBase() { return 0; }
 	virtual uint32_t MemoryStackBase() { return 0; }
 	virtual uint32_t MemoryPaletteBase() { return 0; }

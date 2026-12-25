@@ -62,7 +62,7 @@ void MemoryWidget::paintEvent(QPaintEvent* event)
     int paintX0 = penWidth;
     int paintY0 = penWidth + addressOffset;
     int paintWidth = width() - 2 * paintX0;
-    int paintHeight = height() - 2 * penWidth - 2 * addressOffset;
+    int paintHeight = height() / 2 - 2 * penWidth - 2 * addressOffset;
 
     if (paintWidth <= 0 || paintHeight <= 0)
         return;
@@ -70,11 +70,12 @@ void MemoryWidget::paintEvent(QPaintEvent* event)
     painter.setPen(QPen(externalColor, penWidth));
     painter.setBrush(Qt::NoBrush);
     painter.drawRect(paintX0, paintY0, paintWidth, paintHeight);
+    painter.drawRect(paintX0, paintY0 + height() / 2, paintWidth, paintHeight);
 
     if (!_backend)
         return;
 
-    const uint32_t renderMemorySize = _backend->MemoryTotalSize() - _backend->MemoryVMemSize();
+    const uint32_t renderMemorySize = _backend->MemoryRamSize();
 
     if (renderMemorySize == 0)
         return;
@@ -90,36 +91,68 @@ void MemoryWidget::paintEvent(QPaintEvent* event)
     const int bottomY = paintY0 + paintHeight;
     const int labelY = bottomY + addressOffset;
 
-    auto addressToX = [&](uint32_t address) -> int
+    auto addressToX = [&](uint32_t address,
+        uint32_t memoryBase,
+        uint32_t memorySize) -> int
         {
             return paintX0 + static_cast<int>(
-                static_cast<double>(address) / renderMemorySize * paintWidth
+                static_cast<double>(address - memoryBase)
+                / memorySize * paintWidth
                 );
         };
 
-    auto memoryRect = [&](uint32_t base, uint32_t size) -> QRect
+    auto memoryRect = [&](uint32_t base,
+        uint32_t size,
+        int y) -> QRect
         {
-            const int x0 = addressToX(base);
-            const int x1 = addressToX(base + size);
+            const bool isSDRam = base >= _backend->MemorySDRamBase();
 
-            return QRect(x0, paintY0, qMax(1, x1 - x0), paintHeight);
+            const uint32_t memoryBase = isSDRam
+                ? _backend->MemorySDRamBase()
+                : _backend->MemoryRamBase();
+
+            const uint32_t memorySize = isSDRam
+                ? _backend->MemorySDRamSize()
+                : _backend->MemoryRamSize();
+
+            if (memorySize == 0 || size == 0)
+                return QRect();
+
+            const int x0 = addressToX(base, memoryBase, memorySize);
+            const int x1 = addressToX(base + size, memoryBase, memorySize);
+
+            return QRect(x0, y, qMax(1, x1 - x0), paintHeight);
         };
 
     auto hexAddress = [](uint32_t address) -> QString
         {
-            return "0x" + QString("%1").arg(address, 5, 16, QChar('0')).toUpper();
+            return "0x" + QString("%1")
+                .arg(address, 8, 16, QChar('0'))
+                .toUpper();
         };
 
-    const QRect ramRect = memoryRect(_backend->MemoryRamBase(), _backend->MemoryRamSize());
+    const QRect ramRect = memoryRect(_backend->MemoryRamBase(), _backend->MemoryRamSize(), paintY0);
+    const QRect sdramRect = memoryRect(_backend->MemorySDRamBase(), _backend->MemorySDRamSize(), paintY0 + height() / 2);
 
     painter.setPen(QPen(ramColor, penWidth));
     painter.drawRect(ramRect);
 
-    painter.drawText(ramRect.left(), labelY, "RAM");
+    painter.drawText(ramRect.right() - painter.fontMetrics().horizontalAdvance("RAM"), ramRect.top() - 4, "RAM");
 
     const QString ramEndAddress = hexAddress(_backend->MemoryRamBase() + _backend->MemoryRamSize() - 1);
 
     painter.drawText(ramRect.right() - painter.fontMetrics().horizontalAdvance(ramEndAddress), labelY, ramEndAddress);
+
+    painter.setPen(QPen(ramColor, penWidth));
+    painter.drawRect(sdramRect);
+
+    painter.drawText(sdramRect.right() - painter.fontMetrics().horizontalAdvance("SDRAM"), sdramRect.top() - 4, "SDRAM");
+
+    const QString sdramEndAddress = hexAddress(_backend->MemorySDRamBase() + _backend->MemorySDRamSize() - 1);
+    const QString sdramBaseAddress = hexAddress(_backend->MemorySDRamBase());
+
+    painter.drawText(sdramRect.left(), height() / 2 + labelY, sdramBaseAddress);
+    painter.drawText(sdramRect.right() - painter.fontMetrics().horizontalAdvance(sdramEndAddress), height() / 2 + labelY, sdramEndAddress);
 
     for (auto& _elf : _elf_list)
     {
@@ -133,7 +166,7 @@ void MemoryWidget::paintEvent(QPaintEvent* event)
                 if (size == 0)
                     return;
 
-                const QRect rect = memoryRect(base, size);
+                const QRect rect = base < _backend->MemorySDRamBase() ? memoryRect(base, size, paintY0) : memoryRect(base, size, height() / 2 + paintY0);
 
                 painter.fillRect(rect, color);
 
@@ -152,19 +185,23 @@ void MemoryWidget::paintEvent(QPaintEvent* event)
         drawSegment(_elf->data_base, dataSize, dataColor);
     }
 
-    const QRect bootloaderRect = memoryRect(_backend->MemoryBootloaderBase(), _backend->MemoryBootloaderSize());
+    const QRect bootloaderRect = memoryRect(_backend->MemoryBootloaderBase(), _backend->MemoryBootloaderSize(), paintY0);
 
     painter.setBrush(Qt::NoBrush);
     painter.setPen(QPen(bootloaderColor, penWidth));
     painter.drawRect(bootloaderRect);
 
-    const QRect ivtRect = memoryRect(_backend->MemoryIvtBase(), _backend->MemoryIvtSize());
+    const QRect ivtRect = memoryRect(_backend->MemoryIvtBase(), _backend->MemoryIvtSize(), paintY0);
 
     painter.setPen(QPen(ivtColor, penWidth));
     painter.drawRect(ivtRect);
 
 
-    const int appX = addressToX(_backend->MemoryAppBase() + penWidth);
+    const int appX = addressToX(
+        _backend->MemoryAppBase(),
+        _backend->MemoryRamBase(),
+        _backend->MemoryRamSize()
+    );
 
     QPen appPen(addressColor, penWidth, Qt::DashLine);
     appPen.setCapStyle(Qt::FlatCap);

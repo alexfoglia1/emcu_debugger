@@ -41,6 +41,7 @@ Emulator::Emulator()
 	connect(_displayTimer, &QTimer::timeout, [=]() {
 		if (_displayMutex.tryLock(16))
 		{
+			EMCU_SetVBlank();
 			emit this->vsync();
 			_displayMutex.unlock();
 		}
@@ -55,6 +56,14 @@ uint32_t Emulator::MemoryRamSize()
 	mem_read_map(&map);
 
 	return map.ram.size;
+}
+
+uint32_t Emulator::MemorySDRamSize()
+{
+	emem_map_t map;
+	mem_read_map(&map);
+
+	return map.sdram.size;
 }
 
 uint32_t Emulator::MemoryVMemSize()
@@ -86,7 +95,7 @@ uint32_t Emulator::MemoryTotalSize()
 	emem_map_t map;
 	mem_read_map(&map);
 
-	return map.ram.size + map.vmem.size + map.palette.size;
+	return map.ram.size + map.vmem.size + map.palette.size + map.sdram.size;
 }
 
 uint32_t Emulator::MemoryRamBase()
@@ -95,6 +104,14 @@ uint32_t Emulator::MemoryRamBase()
 	mem_read_map(&map);
 
 	return map.ram.base;
+}
+
+uint32_t Emulator::MemorySDRamBase()
+{
+	emem_map_t map;
+	mem_read_map(&map);
+
+	return map.sdram.base;
 }
 
 uint32_t Emulator::MemoryVMemBase()
@@ -208,11 +225,13 @@ void Emulator::CpuRegisters(Emulator::CpuRegister type, uint32_t registers[32])
 
 ecpu_errcode_t Emulator::CpuStep()
 {
+	_uartMutex.lock();
 	if (!_uartPendingTx.empty() && EMCU_UartRxAvailable() < 255)
 	{
 		EMCU_ReceiveSerialByte(_uartPendingTx.front());
 		_uartPendingTx.pop();
 	}
+	_uartMutex.unlock();
 
 	ecpu_reg_file_t reg_km1;
 	cpu_read_reg_file(&reg_km1);
@@ -237,9 +256,6 @@ ecpu_errcode_t Emulator::CpuStep()
 		/** Popped from stack **/
 		emit stackPop();
 	}
-
-	emem_map_t mem_k;
-	mem_read_map(&mem_k);
 
 	return static_cast<ecpu_errcode_t>(reg.error);
 }
@@ -287,8 +303,9 @@ bool Emulator::PollUart()
 
 bool Emulator::UartWrite(const QByteArray& data)
 {
+	_uartMutex.lock();
 	for (char byte : data)
 		_uartPendingTx.push(static_cast<uint8_t>(byte));
-
+	_uartMutex.unlock();
 	return true;
 }

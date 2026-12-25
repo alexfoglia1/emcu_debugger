@@ -43,12 +43,14 @@ public:
 	bool OpenDbgPort(QString dbgPort);
 
 	uint32_t MemoryRamSize() override;
+	uint32_t MemorySDRamSize() override;
 	uint32_t MemoryVMemSize() override;
 	uint32_t MemoryStackSize() override;
 	uint32_t MemoryPaletteSize() override;
 	uint32_t MemoryTotalSize() override;
 
 	uint32_t MemoryRamBase() override;
+	uint32_t MemorySDRamBase() override;
 	uint32_t MemoryVMemBase() override;
 	uint32_t MemoryStackBase() override;
 	uint32_t MemoryPaletteBase() override;

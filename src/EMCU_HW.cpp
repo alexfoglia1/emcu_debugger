@@ -8,6 +8,41 @@
 
 EMCU_HW::EMCU_HW()
 {
+	_hardwareSymbols =
+	{
+		{RAM_BASE,		 "RAM_BASE"},
+		{SDRAM_BASE,	 "SDRAM_BASE"},
+		{RAM_MAX,		 "RAM_MAX"},
+		{SDRAM_MAX,		 "SDRAM_MAX"},
+		{PALETTE_BASE,	 "PALETTE_BASE"},
+		{VMEM_BASE,		 "VMEM_BASE"},
+		{PALETTE_MAX,	 "PALETTE_MAX"},
+		{VMEM_MAX,		 "VMEM_MAX"},
+		{UART_BASE,		 "UART_IO"},
+		{UART_BASE + 1,  "UART_RXLEN"},
+		{UART_BASE + 2,  "UART_TXLEN"},
+		{TICKS_BASE,	 "TICKS[7:0]"},
+		{TICKS_BASE + 1, "TICKS[15:8]"},
+		{TICKS_BASE + 2, "TICKS[23:16]"},
+		{TICKS_BASE + 3, "TICKS[31:24]"},
+		{PSPAD_BASE,	 "PSPAD[7:0]"},
+		{PSPAD_BASE + 1, "PSPAD[15:8]"},
+		{VBLANK_BASE,	 "VBLANK"},
+		{TONE_BASE,		 "TONE[7:0]"},
+		{TONE_BASE + 1,	 "TONE[15:8]"},
+	};
+
+	_softwareSymbols =
+	{
+		{MEM_ADDR_BOOTLOADER_END,	"BOOTLOADER_MAX"},
+		{MEM_ADDR_IVT_BASE,			"IVT_BASE"},
+		{MEM_ADDR_IVT_END,			"IVT_MAX"},
+		{0x00000FA0u,				"BOOT_ELF_MEM_DEST_ADDR"},
+		{0x00000FAFu,				"BOOT_ELF_HEADER_MAX"},
+		{0x00000FF0u,				"BOOT_PRINT_BUFFER_ADDR"},
+		{MEM_ADDR_APP_BASE,			"APP_BASE_ADDR"},
+	};
+
 	_comPort = nullptr;
 	_comPortDbg = nullptr;
 

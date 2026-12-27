@@ -269,7 +269,8 @@ int main(int argc, char* argv[])
     Ui::emulator ui;
     ui.setupUi(&window);
 
-    initTableWidget(ui.tableStack, 3, { "Address", "HEX", "Dec" });
+    initTableWidget(ui.tableStack, 4, { "Address", "HEX", "Dec", "Symbol"});
+    initTableWidget(ui.knownSymbolsTable, 2, { "Symbol", "Address" });
 
     QLineEdit* lineEditLocals[32] =
     {
@@ -396,6 +397,7 @@ int main(int argc, char* argv[])
                     ui.tableStack->setItem(row, 0, new QTableWidgetItem("0x" + regToString(it->address, true)));
                     ui.tableStack->setItem(row, 1, new QTableWidgetItem("0x" + regToString(it->value, true)));
                     ui.tableStack->setItem(row, 2, new QTableWidgetItem(QString::number(it->value)));
+                    ui.tableStack->setItem(row, 3, new QTableWidgetItem(hw == nullptr ? e->GetSymbol(it->value) : hw->GetSymbol(it->value)));
                 }
                 ui.tableStack->setUpdatesEnabled(true);
                 stackDirty = false;
@@ -793,6 +795,121 @@ int main(int argc, char* argv[])
             }
 
             file.close();
+        });
+
+    QObject::connect(ui.btnLoadSymbolFile, &QCommandLinkButton::clicked, &window, [&](bool)
+        {
+            QString path = QFileDialog::getOpenFileName(
+                &window,
+                "File",
+                QString(),
+                "EMCU Memory Map (*.map);;All files (*)");
+
+            if (path.isEmpty())
+                return;
+
+            QFile file(path);
+            if (!file.open(QIODevice::ReadOnly))
+            {
+                QMessageBox::critical(&window, "Symbol File Error", file.errorString());
+                return;
+            }
+
+            const QByteArray content = file.readAll();
+            auto* table = ui.knownSymbolsTable;
+
+            const bool sortingEnabled = table->isSortingEnabled();
+            table->setSortingEnabled(false);
+
+            for (const QByteArray& line : content.split('\n'))
+            {
+                const auto fields = line.simplified().split(' ');
+
+                if (fields.size() != 4 || (fields[0] != ".text" && fields[0] != ".data"))
+                    continue;
+
+                bool ok;
+                const uint32_t address = fields[1].toUInt(&ok, 16);
+
+                if (!ok)
+                    continue;
+
+                const QString symbol = QString::fromUtf8(fields[3]);
+                e->RegisterSymbol(address, symbol);
+
+                if (hw)
+                    hw->RegisterSymbol(address, symbol);
+
+                if (fields[0] == ".text")
+                {
+                    const int row = table->rowCount();
+                    table->insertRow(row);
+
+                    auto* symbolItem = new QTableWidgetItem(symbol);
+                    auto* addressItem = new QTableWidgetItem(QString("0x%1").arg(address, 8, 16, QChar('0')).toUpper());
+
+                    addressItem->setData(Qt::UserRole, address);
+
+                    table->setItem(row, 0, symbolItem);
+                    table->setItem(row, 1, addressItem);
+                }
+            }
+
+            table->setSortingEnabled(sortingEnabled);
+            file.close();
+        });
+
+    QSet<uint32_t> breakpoints;
+    QObject::connect(ui.knownSymbolsTable, &QTableWidget::cellDoubleClicked, &window, [&](int row, int)
+        {
+            const uint32_t address = ui.knownSymbolsTable->item(row, 1)->data(Qt::UserRole).toUInt();
+            const bool enabled = !breakpoints.contains(address);
+
+            if (enabled)
+                breakpoints.insert(address);
+            else
+                breakpoints.remove(address);
+
+            for (int col = 0; col < ui.knownSymbolsTable->columnCount(); col++)
+            {
+                if (auto* item = ui.knownSymbolsTable->item(row, col))
+                {
+                    item->setBackground(enabled ? QBrush(QColor(180, 40, 40)) : QBrush());
+                    item->setForeground(enabled ? QBrush(Qt::white) : QBrush());
+                }
+            }
+
+            e->ToggleBreakpoint(address);
+            if (hw)
+                hw->ToggleBreakpoint(address);
+        });
+
+    QObject::connect(e, &Emulator::breakpointHit, &window, [&]()
+        {
+            stopExecution();
+
+            auto* table = ui.knownSymbolsTable;
+            table->clearSelection();
+
+            for (int row = 0; row < table->rowCount(); row++)
+            {
+                const uint32_t itemAddr = table->item(row, 1)->data(Qt::UserRole).toUInt();
+
+                if (itemAddr == e->CpuPC())
+                {
+                    for (int col = 0; col < table->columnCount(); col++)
+                    {
+                        if (auto* item = table->item(row, col))
+                        {
+                            item->setBackground(QColor(40, 180, 40));
+                            item->setForeground(Qt::white);
+                        }
+                    }
+
+                    table->scrollToItem(table->item(row, 0), QAbstractItemView::PositionAtCenter);
+                    break;
+                }
+            }
         });
 
     refresh_gui(false);

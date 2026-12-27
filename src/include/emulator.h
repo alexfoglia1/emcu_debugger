@@ -1,6 +1,7 @@
 #pragma once
 #include <QObject>
 #include <QTimer>
+#include <QThread>
 #include <QMutex>
 #include <stdint.h>
 
@@ -14,6 +15,7 @@ class Emulator : public IEMCUBackend
 public:
 
 	Emulator();
+	~Emulator();
 
 	uint32_t MemoryRamSize() override;
 	uint32_t MemorySDRamSize() override;
@@ -51,6 +53,7 @@ private:
 	emem_elf_hdr_t* _firmware;
 	std::queue<uint8_t> _uartPendingTx;
 	QTimer* _displayTimer;
+	QThread* _displayThread;
 	QMutex _displayMutex;
 	QMutex _uartMutex;
 };

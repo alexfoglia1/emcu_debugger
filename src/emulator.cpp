@@ -4,6 +4,7 @@
 
 #include <stdlib.h>
 #include <QFile>
+#include <QApplication>
 
 Emulator::Emulator()
 {
@@ -36,18 +37,76 @@ Emulator::Emulator()
 
 	_displayTimer = new QTimer();
 	_displayTimer->setTimerType(Qt::PreciseTimer);
-	_displayTimer->setInterval(16); // 60 HZ VGA
+	_displayTimer->setInterval(8); // 60 HZ VGA
 
 	connect(_displayTimer, &QTimer::timeout, [=]() {
+		emem_map_t map;
+		mem_read_map(&map);
+
 		if (_displayMutex.tryLock(16))
 		{
-			EMCU_SetVBlank();
+			EMCU_SetVBlank(1);
+			EMCU_Sleep(8);
 			emit this->vsync();
 			_displayMutex.unlock();
+			EMCU_SetVBlank(0);
 		}
+		
 	});
 
-	_displayTimer->start();
+	_displayThread = new QThread();
+	connect(_displayThread, SIGNAL(started()), _displayTimer, SLOT(start()));
+	_displayTimer->moveToThread(_displayThread);
+
+	emem_map_t memory_map;
+	mem_read_map(&memory_map);
+
+	_hardwareSymbols =
+	{
+		{memory_map.ram.base,		"RAM_BASE"},
+		{memory_map.sdram.base,		"SDRAM_BASE"},
+		{memory_map.ram.max,		"RAM_MAX"},
+		{memory_map.sdram.max,		"SDRAM_MAX"},
+		{memory_map.palette.base,	"PALETTE_BASE"},
+		{memory_map.vmem.base,		"VMEM_BASE"},
+		{memory_map.palette.max,	"PALETTE_MAX"},
+		{memory_map.vmem.max,		"VMEM_MAX"},
+		{memory_map.uart.base,		"UART_IO"},
+		{memory_map.uart.base + 1,  "UART_RXLEN"},
+		{memory_map.uart.base + 2,  "UART_TXLEN"},
+		{memory_map.ticks.base,		"TICKS[7:0]"},
+		{memory_map.ticks.base + 1,	"TICKS[15:8]"},
+		{memory_map.ticks.base + 2,	"TICKS[23:16]"},
+		{memory_map.ticks.base + 3,	"TICKS[31:24]"},
+		{memory_map.pspad.base,		"PSPAD[7:0]"},
+		{memory_map.pspad.base + 1,	"PSPAD[15:8]"},
+		{memory_map.vblank.base,	"VBLANK"},
+		{memory_map.tone.base,		"TONE[7:0]"},
+		{memory_map.tone.base + 1,	"TONE[15:8]"}
+	};
+
+	_softwareSymbols =
+	{
+		{MEM_ADDR_BOOTLOADER_END,	"BOOTLOADER_MAX"},
+		{MEM_ADDR_IVT_BASE,			"IVT_BASE"},
+		{MEM_ADDR_IVT_END,			"IVT_MAX"},
+		{0x00000FA0u,				"BOOT_ELF_MEM_DEST_ADDR"},
+		{0x00000FAFu,				"BOOT_ELF_HEADER_MAX"},
+		{0x00000FF0u,				"BOOT_PRINT_BUFFER_ADDR"},
+		{MEM_ADDR_APP_BASE,			"APP_BASE_ADDR"}
+	};
+
+	_displayThread->start();
+}
+
+Emulator::~Emulator()
+{
+	if (_displayThread->isRunning())
+	{
+		QMetaObject::invokeMethod(_displayTimer, "stop", Qt::BlockingQueuedConnection);
+		_displayThread->quit();
+		_displayThread->wait();
+	}
 }
 
 uint32_t Emulator::MemoryRamSize()
@@ -235,6 +294,12 @@ ecpu_errcode_t Emulator::CpuStep()
 
 	ecpu_reg_file_t reg_km1;
 	cpu_read_reg_file(&reg_km1);
+
+	if (_breakpoints.contains(reg_km1.pc))
+	{
+		emit breakpointHit();
+		return ecpu_errcode_t::ERR_NO_ERROR;
+	}
 
 	fetch();
 	decode();

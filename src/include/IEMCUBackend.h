@@ -1,6 +1,8 @@
 #pragma once
 #pragma once
 #include <QObject>
+#include <QMap>
+#include <QSet>
 #include <stdint.h>
 
 #include "EMCU.h"
@@ -15,7 +17,7 @@ public:
 		GLOBAL = 1
 	};
 
-	IEMCUBackend() {};
+	IEMCUBackend();
 
 	virtual uint32_t MemoryRamSize() { return 0; }
 	virtual uint32_t MemorySDRamSize() { return 0; }
@@ -49,16 +51,26 @@ public:
 	virtual void	 CpuRegisters(CpuRegister type, uint32_t registers[32]) {};
 
 	virtual QString CpuDisassembleInstruction (ecpu_instr_t* current);
+	virtual void RegisterSymbol(const uint32_t address, const QString& symbol_name);
+	virtual QString GetSymbol(const uint32_t address);
 
 	virtual ecpu_errcode_t CpuStep() { return ecpu_errcode_t::ERR_NO_ERROR; };
 	virtual ecpu_instr_t* CurrentInstruction() { return NULL; };
 	virtual bool UartWrite(const QByteArray& data) { return false; }
+	virtual void ToggleBreakpoint(uint32_t address);
 signals:
 	void stackPush(uint32_t address, uint32_t value);
 	void stackPop();
 	void vsync();
 	void uartRx(QByteArray data);
+	void breakpointHit();
 
 private:
+	QString resolve_symbol(uint32_t address, const QString& dflt);
 	QString reg_to_asm(uint32_t is_sp, uint32_t is_fp, uint32_t is_ra, uint32_t type, uint32_t number);
+
+protected:
+	QMap<uint32_t, QString> _hardwareSymbols;
+	QMap<uint32_t, QString> _softwareSymbols;
+	QSet<uint32_t> _breakpoints;
 };

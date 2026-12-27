@@ -78,7 +78,9 @@ QString IEMCUBackend::CpuDisassembleInstruction(ecpu_instr_t* current)
 		current->opcode == _XOR ||
 		current->opcode == _NND ||
 		current->opcode == _SHL ||
-		current->opcode == _SHR)
+		current->opcode == _SHR ||
+		current->opcode == _MCP ||
+		current->opcode == _MST)
 	{
 		/** All operands are registers **/
 		op1 = reg_to_asm(current->op1.Reg.reg_sp, current->op1.Reg.reg_fp, current->op1.Reg.reg_ra, current->op1.Reg.reg_type, current->op1.Reg.reg_number);

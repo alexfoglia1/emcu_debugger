@@ -5,6 +5,7 @@
 #include <stdlib.h>
 #include <QtCore/QtEndian>
 #include <QFile>
+#include <cstring>
 
 EMCU_HW::EMCU_HW()
 {

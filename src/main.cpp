@@ -22,6 +22,7 @@
 #include <QByteArray>
 #include <QResource>
 #include <QDebug>
+#include <cstring>
 #include <iostream>
 #include "IEMCUBackend.h"
 #include "emulator.h"

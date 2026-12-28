@@ -5,6 +5,7 @@
 #include <stdlib.h>
 #include <QFile>
 #include <QApplication>
+#include <cstring>
 
 Emulator::Emulator()
 {

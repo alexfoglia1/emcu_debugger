@@ -80,6 +80,7 @@ static void setTextIfDifferent(QLineEdit* lineEdit, QString newText, int blinkDe
     }
 }
 
+#include <QScrollbar>
 static void initTableWidget(QTableWidget* widget, int columnCount, QStringList labels)
 {
     widget->setColumnCount(columnCount);
@@ -89,6 +90,8 @@ static void initTableWidget(QTableWidget* widget, int columnCount, QStringList l
     widget->verticalHeader()->setVisible(false);
     widget->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
     widget->setSelectionMode(QAbstractItemView::NoSelection);
+    widget->setWordWrap(false);
+    widget->setTextElideMode(Qt::ElideRight);
 }
 
 static QString regToString(uint32_t value, bool hex)
@@ -164,7 +167,7 @@ static void cpu_refresh(IEMCUBackend* e, QLineEdit* lineEditLocals[],
     {
         ecpu_instr_t* current = e->CurrentInstruction();
         if (current)
-            ui.lblInstruction->setText(e->CpuDisassembleInstruction(current));
+            ui.lblInstruction->setText(e->CpuDisassembleInstruction(current, ui.checkHexReg->isChecked()));
         else
             ui.lblInstruction->clear();
     }
@@ -386,6 +389,7 @@ int main(int argc, char* argv[])
             cpu_refresh(e, lineEditLocals, lineEditGlobals, ui, blinkDelay, blink,
                 lastStepError, true);
 
+            QMap<uint32_t, int> stackAddresses;
             if (stackDirty)
             {
                 ui.tableStack->setUpdatesEnabled(false);
@@ -394,10 +398,26 @@ int main(int argc, char* argv[])
                 int row = 0;
                 for (auto it = stackEntries.rbegin(); it != stackEntries.rend(); ++it, ++row)
                 {
-                    ui.tableStack->setItem(row, 0, new QTableWidgetItem("0x" + regToString(it->address, true)));
-                    ui.tableStack->setItem(row, 1, new QTableWidgetItem("0x" + regToString(it->value, true)));
-                    ui.tableStack->setItem(row, 2, new QTableWidgetItem(QString::number(it->value)));
-                    ui.tableStack->setItem(row, 3, new QTableWidgetItem(hw == nullptr ? e->GetSymbol(it->value) : hw->GetSymbol(it->value)));
+                    QString toolTipText = hw == nullptr ? e->GetSymbol(it->value) : hw->GetSymbol(it->value);
+                    QTableWidgetItem* toolTippedItem = new QTableWidgetItem(toolTipText);
+                    toolTippedItem->setToolTip(toolTipText);
+
+                    if (stackAddresses.contains(it->address))
+                    {
+                        ui.tableStack->setItem(stackAddresses[it->address], 0, new QTableWidgetItem("0x" + regToString(it->address, true)));
+                        ui.tableStack->setItem(stackAddresses[it->address], 1, new QTableWidgetItem("0x" + regToString(it->value, true)));
+                        ui.tableStack->setItem(stackAddresses[it->address], 2, new QTableWidgetItem(QString::number(it->value)));
+                        ui.tableStack->setItem(stackAddresses[it->address], 3, toolTippedItem);
+                    }
+                    else
+                    {
+                        ui.tableStack->setItem(row, 0, new QTableWidgetItem("0x" + regToString(it->address, true)));
+                        ui.tableStack->setItem(row, 1, new QTableWidgetItem("0x" + regToString(it->value, true)));
+                        ui.tableStack->setItem(row, 2, new QTableWidgetItem(QString::number(it->value)));
+                        ui.tableStack->setItem(row, 3, toolTippedItem);
+                        stackAddresses.insert(it->address, row);
+                    }
+
                 }
                 ui.tableStack->setUpdatesEnabled(true);
                 stackDirty = false;
@@ -522,6 +542,34 @@ int main(int argc, char* argv[])
                             stackEntries.pop_back();
                         stackDirty = true;
                     }, Qt::DirectConnection);
+
+                QObject::connect(hardware.get(), &EMCU_HW::breakpointHit, &window, [&]()
+                    {
+                        stopExecution();
+
+                        auto* table = ui.knownSymbolsTable;
+                        table->clearSelection();
+
+                        for (int row = 0; row < table->rowCount(); row++)
+                        {
+                            const uint32_t itemAddr = table->item(row, 1)->data(Qt::UserRole).toUInt();
+
+                            if (itemAddr == e->CpuPC())
+                            {
+                                for (int col = 0; col < table->columnCount(); col++)
+                                {
+                                    if (auto* item = table->item(row, col))
+                                    {
+                                        item->setBackground(QColor(40, 180, 40));
+                                        item->setForeground(Qt::white);
+                                    }
+                                }
+
+                                table->scrollToItem(table->item(row, 0), QAbstractItemView::PositionAtCenter);
+                                break;
+                            }
+                        }
+                    });
             }
 
             if (!comOpen)
@@ -738,7 +786,7 @@ int main(int argc, char* argv[])
                 loadedText.swap(text);
                 loadedData.swap(data);
                 loadedElf.swap(candidateElf);
-                ui.memoryLabel->AddElf(loadedElf.get());
+                ui.memoryLabel->AddElf(loadedElf.get(), path);
                 ui.lblProgrammedStatus->setText("PROGRAMMED");
                 ui.lblProgrammedStatus->setStyleSheet("background: #000000;\ncolor: #00ff00");
             }
@@ -786,7 +834,7 @@ int main(int argc, char* argv[])
 
             if (isElf)
             {
-                ui.memoryLabel->AddElf(&elf);
+                ui.memoryLabel->AddElf(&elf, path);
 
                 ui.lblProgrammedStatus->setText("PROGRAMMED");
                 ui.lblProgrammedStatus->setStyleSheet(
@@ -847,6 +895,7 @@ int main(int argc, char* argv[])
 
                     auto* symbolItem = new QTableWidgetItem(symbol);
                     auto* addressItem = new QTableWidgetItem(QString("0x%1").arg(address, 8, 16, QChar('0')).toUpper());
+                    symbolItem->setToolTip(symbol);
 
                     addressItem->setData(Qt::UserRole, address);
 
@@ -879,9 +928,23 @@ int main(int argc, char* argv[])
                 }
             }
 
-            e->ToggleBreakpoint(address);
             if (hw)
-                hw->ToggleBreakpoint(address);
+            {
+                for (int _row = 0; _row < ui.knownSymbolsTable->rowCount(); _row++)
+                {
+                    if (row == _row) continue;
+
+                    for (int col = 0; col < ui.knownSymbolsTable->columnCount(); col++)
+                    {
+                        auto* item = ui.knownSymbolsTable->item(_row, col);
+                        item->setBackground(QBrush());
+                        item->setForeground(QBrush());
+                    }
+                }
+                breakpoints.clear();
+                breakpoints.insert(address);
+            }
+            e->ToggleBreakpoint(address);
         });
 
     QObject::connect(e, &Emulator::breakpointHit, &window, [&]()
@@ -911,6 +974,7 @@ int main(int argc, char* argv[])
                 }
             }
         });
+
 
     refresh_gui(false);
     updateControls();

@@ -325,9 +325,9 @@ ecpu_errcode_t Emulator::CpuStep()
 	return static_cast<ecpu_errcode_t>(reg.error);
 }
 
-QString Emulator::CpuDisassembleInstruction(ecpu_instr_t* current)
+QString Emulator::CpuDisassembleInstruction(ecpu_instr_t* current, bool hex)
 {
-	return IEMCUBackend::CpuDisassembleInstruction(current);
+	return IEMCUBackend::CpuDisassembleInstruction(current, hex);
 }
 
 ecpu_instr_t* Emulator::CurrentInstruction()

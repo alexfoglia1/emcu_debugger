@@ -12,7 +12,7 @@ void MemoryWidget::AttachBackend(IEMCUBackend* emulator)
     update();
 }
 
-void MemoryWidget::AddElf(emem_elf_hdr_t* elf)
+void MemoryWidget::AddElf(emem_elf_hdr_t* elf, const QString& elfName)
 {
     emem_elf_hdr_t* local = new emem_elf_hdr_t;
     
@@ -21,7 +21,7 @@ void MemoryWidget::AddElf(emem_elf_hdr_t* elf)
     local->text_base = elf->text_base;
     local->elf_size = elf->elf_size;
 
-    _elf_list.push_back(local);
+    _elf_list.push_back({ local, elfName });
     update();
 }
 
@@ -29,7 +29,7 @@ void MemoryWidget::ClearElfs()
 {
     for (auto& elf : _elf_list)
     {
-        delete elf;
+        delete elf.first;
     }
 
     _elf_list.clear();
@@ -51,7 +51,9 @@ void MemoryWidget::paintEvent(QPaintEvent* event)
     const QColor addressColor(0xFF, 0xFF, 0xFF);
 
     const QColor textColor(0x20, 0xA0, 0x17);
-    const QColor dataColor(0xFF, 0x00, 0x00);
+    const QColor dataColor(0xA0, 0x20, 0x10);
+    const QColor textColorIntersection(0x10, 0xC0, 0x07);
+    const QColor dataColorIntersection(0xC0, 0x10, 0x07);
 
     const QFont mFont("Consolas", 12, QFont::Bold, false);
     painter.setFont(mFont);
@@ -154,21 +156,47 @@ void MemoryWidget::paintEvent(QPaintEvent* event)
     painter.drawText(sdramRect.left(), height() / 2 + labelY, sdramBaseAddress);
     painter.drawText(sdramRect.right() - painter.fontMetrics().horizontalAdvance(sdramEndAddress), height() / 2 + labelY, sdramEndAddress);
 
-    for (auto& _elf : _elf_list)
-    {
-        const uint32_t textSize = _elf->elf_size - _elf->data_size;
-        const uint32_t dataSize = _elf->data_size;
+    QList<QPair<QRect, QString>> _textRects;
+    QList<QPair<QRect, QString>> _dataRects;
 
-        auto drawSegment = [&](uint32_t base,
-            uint32_t size,
-            const QColor& color)
+    struct RectIntersection
+    {
+        bool intersects;
+        QRect intersected;
+    };
+
+    auto rect_intersects_any = [](const QPair<QRect, QString>& rect, const QList<QPair<QRect, QString>>& rects)->RectIntersection { 
+
+        for (auto& curRect : rects)
+        {
+            if (rect.first.intersects(curRect.first) && rect.second != curRect.second)
+            {
+                return { true, rect.first.intersected(curRect.first)};
+            }
+        }
+        
+        return { false, QRect()};
+    };
+
+    for (auto& elfPair : _elf_list)
+    {
+        emem_elf_hdr_t* _elf = elfPair.first;
+        QString elfName = elfPair.second;
+
+        auto drawSegment = [&](uint32_t size,
+            const QRect& rect,
+            const QColor& color,
+            RectIntersection& intersection,
+            const QColor& colorIntersection)
             {
                 if (size == 0)
                     return;
 
-                const QRect rect = base < _backend->MemorySDRamBase() ? memoryRect(base, size, paintY0) : memoryRect(base, size, height() / 2 + paintY0);
-
                 painter.fillRect(rect, color);
+                if (intersection.intersects)
+                {
+                    painter.fillRect(intersection.intersected, colorIntersection);
+                }
 
                 const QString label = QString("%1 KiB")
                     .arg(size / 1024.0, 0, 'f', 2);
@@ -181,8 +209,20 @@ void MemoryWidget::paintEvent(QPaintEvent* event)
                 }
             };
 
-        drawSegment(_elf->text_base, textSize, textColor);
-        drawSegment(_elf->data_base, dataSize, dataColor);
+        const uint32_t textSize = _elf->elf_size - _elf->data_size;
+        const uint32_t dataSize = _elf->data_size;
+
+        const QRect textRect = _elf->text_base < _backend->MemorySDRamBase() ? memoryRect(_elf->text_base, textSize, paintY0) : memoryRect(_elf->text_base, textSize, height() / 2 + paintY0);
+        const QRect dataRect = _elf->data_base < _backend->MemorySDRamBase() ? memoryRect(_elf->data_base, dataSize, paintY0) : memoryRect(_elf->data_base, dataSize, height() / 2 + paintY0);
+
+        RectIntersection textIntersection = rect_intersects_any({ textRect, elfPair.second }, _textRects);
+        RectIntersection dataIntersection = rect_intersects_any({ dataRect, elfPair.second }, _dataRects);
+
+        drawSegment(dataSize, dataRect, dataColor, dataIntersection, dataColorIntersection);
+        drawSegment(textSize, textRect, textColor, textIntersection, textColorIntersection);
+
+        _textRects.push_back({ textRect, elfPair.second });
+        _dataRects.push_back({ dataRect, elfPair.second });
     }
 
     const QRect bootloaderRect = memoryRect(_backend->MemoryBootloaderBase(), _backend->MemoryBootloaderSize(), paintY0);

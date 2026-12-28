@@ -34,7 +34,9 @@ public:
 	{
 		IDLE = 0,
 		WAIT_SYNC = IDLE,
-		WAIT_DATA
+		WAIT_DATA,
+		WAIT_BREAKPOINT_ACK,
+		WAIT_BREAKPOINT_HIT,
 	};
 
 	EMCU_HW();
@@ -68,19 +70,23 @@ public:
 	void	 CpuRegisters(CpuRegister type, uint32_t registers[32]) override;
 	ecpu_instr_t* CurrentInstruction() override;
 
-	QString CpuDisassembleInstruction(ecpu_instr_t* current) override;
+	QString CpuDisassembleInstruction(ecpu_instr_t* current, bool hex) override;
 
 	ecpu_errcode_t CpuStep();
 
 	bool CpuHalt();
 	bool CpuContinue();
 	bool UartWrite(const QByteArray& data) override;
+	void ToggleBreakpoint(uint32_t address) override;
 private:
 	QSerialPort* _comPortDbg;
 	QSerialPort* _comPort;
 	emcu_debug_packet_t _lastSnapshot;
 	uint32_t _lastRegisters[64];
 	emcu_debug_rx_state_t _rxState;
+	uint32_t _expectedBreakpointAddress;
+	uint32_t _reachedBreakpointAddress;
+	uint32_t _rxBytes;
 
 	void update_dbg_rx_fsm(const quint8& byte_rx);
 

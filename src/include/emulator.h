@@ -42,7 +42,7 @@ public:
 	uint32_t CpuErr() override;
 	void	 CpuRegisters(CpuRegister type, uint32_t registers[32]) override;
 
-	QString CpuDisassembleInstruction(ecpu_instr_t* current) override;
+	QString CpuDisassembleInstruction(ecpu_instr_t* current, bool hex) override;
 
 	ecpu_errcode_t CpuStep();
 	ecpu_instr_t* CurrentInstruction() override;

@@ -18,14 +18,14 @@ QString IEMCUBackend::GetSymbol(const uint32_t address)
 	return resolve_symbol(address, "");
 }
 
-QString IEMCUBackend::CpuDisassembleInstruction(ecpu_instr_t* current)
+QString IEMCUBackend::CpuDisassembleInstruction(ecpu_instr_t* current, bool hex)
 {
 	QString mnemonic = cpu_opcode_to_name(static_cast<ecpu_opcode_t>(current->opcode));
 	mnemonic = mnemonic.toLower();
 
-	QString op1 = QString::number(current->op1.Val);
-	QString op2 = QString::number(current->op2.Val);
-	QString op3 = QString::number(current->op3.Val);
+	QString op1 = QString::number(current->op1.Val, hex ? 16 : 10).toUpper();
+	QString op2 = QString::number(current->op2.Val, hex ? 16 : 10).toUpper();
+	QString op3 = QString::number(current->op3.Val, hex ? 16 : 10).toUpper();
 
 	if (current->opcode == _ERR ||
 		current->opcode == _NOP ||

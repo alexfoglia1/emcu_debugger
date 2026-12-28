@@ -45,11 +45,14 @@ EMCU_HW::EMCU_HW()
 
 	_comPort = nullptr;
 	_comPortDbg = nullptr;
+	_expectedBreakpointAddress = 0xffffffff;
+	_reachedBreakpointAddress =  0xffffffff;
 
 	_lastSnapshot = { 0 };
 	memset(&_lastRegisters, 0x00, sizeof(uint32_t) * 64);
 
 	_rxState = emcu_debug_rx_state_t::IDLE;
+	_rxBytes = 0;
 }
 
 uint32_t EMCU_HW::MemoryRamSize()
@@ -119,6 +122,12 @@ const uint8_t* EMCU_HW::MemoryGetPalettePtr()
 
 emem_prog_err_t EMCU_HW::LoadElf(emem_elf_hdr_t* elf)
 {
+	if (_comPortDbg)
+	{
+		_comPortDbg->write("r", 1);
+		_comPortDbg->flush();
+	}
+
 	if (_comPort)
 	{
 		qint64 len = 0;
@@ -219,11 +228,7 @@ bool EMCU_HW::CpuContinue()
 {
 	if (_comPortDbg)
 	{
-		_comPortDbg->write("c", 1);
-		_comPortDbg->flush();
-		_comPortDbg->write("p", 1);
-		_comPortDbg->flush();
-		return true;
+		return _comPortDbg->write("c", 1) == 1;
 	}
 
 	return false;
@@ -240,9 +245,25 @@ bool EMCU_HW::UartWrite(const QByteArray& data)
 	return false;
 }
 
-QString EMCU_HW::CpuDisassembleInstruction(ecpu_instr_t* current)
+void EMCU_HW::ToggleBreakpoint(uint32_t address)
 {
-	QString disassembled = IEMCUBackend::CpuDisassembleInstruction(current);
+	if (!_comPortDbg)
+		return;
+
+	_expectedBreakpointAddress = _breakpoints.contains(address) ? 0xFFFFFFFFu : address;
+
+	QByteArray command = "b" + QByteArray::number(_expectedBreakpointAddress, 16).rightJustified(8, '0').toUpper();
+
+	_rxState = emcu_debug_rx_state_t::WAIT_BREAKPOINT_ACK;
+	_rxBytes = 0;
+
+	_comPortDbg->write(command);
+	_comPortDbg->flush();
+}
+
+QString EMCU_HW::CpuDisassembleInstruction(ecpu_instr_t* current, bool hex)
+{
+	QString disassembled = IEMCUBackend::CpuDisassembleInstruction(current, hex);
 	return disassembled;
 }
 
@@ -329,7 +350,6 @@ void EMCU_HW::onDbgRx()
 
 void EMCU_HW::update_dbg_rx_fsm(const quint8& byte_rx)
 {
-	static int _rxBytes = 0;
 	static int _spKm1 = 0;
 	static quint8 _rxBuffer[sizeof(emcu_debug_packet_t)];
 
@@ -341,12 +361,59 @@ void EMCU_HW::update_dbg_rx_fsm(const quint8& byte_rx)
 			_rxState = emcu_debug_rx_state_t::WAIT_DATA;
 			_rxBytes = 0;
 		}
+		else if (byte_rx == 'b')
+		{
+			_rxState = emcu_debug_rx_state_t::WAIT_BREAKPOINT_HIT;
+			_rxBytes = 0;
+		}
+		break;
+	case emcu_debug_rx_state_t::WAIT_BREAKPOINT_ACK:
+		_rxBuffer[_rxBytes++] = byte_rx;
+
+		if (_rxBytes == 8)
+		{
+			bool ok;
+			const uint32_t address = QByteArray(reinterpret_cast<const char*>(_rxBuffer), 8).toUInt(&ok, 16);
+
+			if (ok && address == _expectedBreakpointAddress)
+			{
+				_breakpoints.clear();
+
+				if (address != 0xFFFFFFFFu)
+					_breakpoints.insert(address);
+			}
+
+			_rxBytes = 0;
+			_rxState = emcu_debug_rx_state_t::WAIT_SYNC;
+		}
+		break;
+	case emcu_debug_rx_state_t::WAIT_BREAKPOINT_HIT:
+		_rxBuffer[_rxBytes++] = byte_rx;
+
+		if (_rxBytes == 8)
+		{
+			bool ok;
+			_reachedBreakpointAddress = QByteArray(reinterpret_cast<const char*>(_rxBuffer), 8).toUInt(&ok, 16);
+			_rxBytes = 0;
+			if (ok)
+			{
+				_rxState = emcu_debug_rx_state_t::WAIT_DATA;
+				_comPortDbg->write("p", 1);
+				_comPortDbg->flush();
+			}
+			else
+			{
+				_rxState = emcu_debug_rx_state_t::WAIT_SYNC;
+			}
+		}
 		break;
 	case emcu_debug_rx_state_t::WAIT_DATA:
 		_rxBuffer[_rxBytes] = byte_rx;
 		_rxBytes += 1;
 		if (_rxBytes == sizeof(emcu_debug_packet_t))
 		{
+			_rxState = emcu_debug_rx_state_t::WAIT_SYNC;
+
 			_spKm1 = _lastSnapshot.sp;
 
 			std::memcpy(&_lastSnapshot, _rxBuffer, sizeof(emcu_debug_packet_t));
@@ -383,7 +450,17 @@ void EMCU_HW::update_dbg_rx_fsm(const quint8& byte_rx)
 				emit stackPop();
 			}
 
-			_rxState = emcu_debug_rx_state_t::WAIT_SYNC;
+			if (_lastSnapshot.program_counter == _expectedBreakpointAddress &&
+				_expectedBreakpointAddress == _reachedBreakpointAddress &&
+				_expectedBreakpointAddress != 0xffffffff)
+			{
+				emit breakpointHit();
+			}
+			else if (_lastSnapshot.program_counter == _reachedBreakpointAddress)
+			{
+				_comPortDbg->write("c", 1);
+				_comPortDbg->flush();
+			}
 		}
 		break;
 	}

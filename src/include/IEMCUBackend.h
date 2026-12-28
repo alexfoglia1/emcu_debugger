@@ -50,7 +50,7 @@ public:
 	virtual uint32_t CpuErr() { return 0;  };
 	virtual void	 CpuRegisters(CpuRegister type, uint32_t registers[32]) {};
 
-	virtual QString CpuDisassembleInstruction (ecpu_instr_t* current);
+	virtual QString CpuDisassembleInstruction (ecpu_instr_t* , bool hex);
 	virtual void RegisterSymbol(const uint32_t address, const QString& symbol_name);
 	virtual QString GetSymbol(const uint32_t address);
 

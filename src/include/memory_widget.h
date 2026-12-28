@@ -16,7 +16,7 @@ public:
     ~MemoryWidget() override = default;
 
     void AttachBackend(IEMCUBackend* backend);
-    void AddElf(emem_elf_hdr_t* elf);
+    void AddElf(emem_elf_hdr_t* elf, const QString& elfName);
     void ClearElfs();
 
 protected:
@@ -24,5 +24,5 @@ protected:
 
 private:
     IEMCUBackend* _backend;
-    QList<emem_elf_hdr_t*> _elf_list;
+    QList<QPair<emem_elf_hdr_t*, QString>> _elf_list;
 };

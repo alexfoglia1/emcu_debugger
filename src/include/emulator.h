@@ -44,7 +44,7 @@ public:
 
 	QString CpuDisassembleInstruction(ecpu_instr_t* current, bool hex) override;
 
-	ecpu_errcode_t CpuStep();
+    ecpu_errcode_t CpuStep() override;
 	ecpu_instr_t* CurrentInstruction() override;
 	bool PollUart();
 	bool UartWrite(const QByteArray& data) override;
@@ -54,6 +54,5 @@ private:
 	std::queue<uint8_t> _uartPendingTx;
 	QTimer* _displayTimer;
 	QThread* _displayThread;
-	QMutex _displayMutex;
 	QMutex _uartMutex;
 };

@@ -39,21 +39,15 @@ Emulator::Emulator()
 	_displayTimer = new QTimer();
 	_displayTimer->setTimerType(Qt::PreciseTimer);
 	_displayTimer->setInterval(8); // 60 HZ VGA
+    _displayTimer->setTimerType(Qt::PreciseTimer);
 
-	connect(_displayTimer, &QTimer::timeout, [=]() {
-		emem_map_t map;
-		mem_read_map(&map);
+    connect(_displayTimer, &QTimer::timeout, [this]() {
+        const bool vblank = !EMCU_IsVBlank();
+        EMCU_SetVBlank(vblank);
 
-		if (_displayMutex.tryLock(16))
-		{
-			EMCU_SetVBlank(1);
-			EMCU_Sleep(8);
-			emit this->vsync();
-			_displayMutex.unlock();
-			EMCU_SetVBlank(0);
-		}
-		
-	});
+        if (vblank)
+            emit vsync();
+    });
 
 	_displayThread = new QThread();
 	connect(_displayThread, SIGNAL(started()), _displayTimer, SLOT(start()));
@@ -304,10 +298,7 @@ ecpu_errcode_t Emulator::CpuStep()
 
 	fetch();
 	decode();
-
-	_displayMutex.lock();
-		execute();
-	_displayMutex.unlock();
+    execute();
 
 	ecpu_reg_file_t reg;
 	cpu_read_reg_file(&reg);

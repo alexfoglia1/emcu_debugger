@@ -1,7 +1,7 @@
 #pragma once
 #include <QObject>
 #include <stdint.h>
-#include <QSerialPort.h>
+#include <QSerialPort>
 
 #include "IEMCUBackend.h"
 
@@ -72,7 +72,7 @@ public:
 
 	QString CpuDisassembleInstruction(ecpu_instr_t* current, bool hex) override;
 
-	ecpu_errcode_t CpuStep();
+    ecpu_errcode_t CpuStep() override;
 
 	bool CpuHalt();
 	bool CpuContinue();

@@ -81,7 +81,7 @@ static void setTextIfDifferent(QLineEdit* lineEdit, QString newText, int blinkDe
     }
 }
 
-#include <QScrollbar>
+
 static void initTableWidget(QTableWidget* widget, int columnCount, QStringList labels)
 {
     widget->setColumnCount(columnCount);

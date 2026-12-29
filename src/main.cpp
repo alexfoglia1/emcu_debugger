@@ -57,6 +57,11 @@ struct StackEntry
     uint32_t value;
 };
 
+static void setUnknownValueInRegisterLineEdit(QLineEdit* lineEdit)
+{
+    lineEdit->setStyleSheet("font: 12pt \"Consolas\"; background: #ff0000; color:#ffffff");
+}
+
 static void setTextIfDifferent(QLineEdit* lineEdit, QString newText, int blinkDelayMillis)
 {
     QString currentText = lineEdit->text();
@@ -606,6 +611,15 @@ int main(int argc, char* argv[])
             ui.lblProgrammedStatus->setStyleSheet("background: #000000; color: #ffff00");
             window.setWindowTitle("EMCU Debugger - Hardware");
             ui.btnOpenHw->setText("HW Open");
+
+            for (auto* lineEdit : lineEditGlobals)
+            {
+                setUnknownValueInRegisterLineEdit(lineEdit);
+            }
+            for (auto* lineEdit : lineEditLocals)
+            {
+                setUnknownValueInRegisterLineEdit(lineEdit);
+            }
 
             if (ui.checkHalt->isChecked())
                 haltHardware();

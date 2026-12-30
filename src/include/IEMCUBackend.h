@@ -58,6 +58,7 @@ public:
 	virtual ecpu_instr_t* CurrentInstruction() { return NULL; };
 	virtual bool UartWrite(const QByteArray& data) { return false; }
 	virtual void ToggleBreakpoint(uint32_t address);
+    virtual void Reset() {}
 signals:
 	void stackPush(uint32_t address, uint32_t value);
 	void stackPop();

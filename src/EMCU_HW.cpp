@@ -262,6 +262,15 @@ void EMCU_HW::ToggleBreakpoint(uint32_t address)
 	_comPortDbg->flush();
 }
 
+void EMCU_HW::Reset()
+{
+    if (!_comPortDbg)
+        return;
+
+    _comPortDbg->write("r", 1);
+    _comPortDbg->flush();
+}
+
 QString EMCU_HW::CpuDisassembleInstruction(ecpu_instr_t* current, bool hex)
 {
 	QString disassembled = IEMCUBackend::CpuDisassembleInstruction(current, hex);

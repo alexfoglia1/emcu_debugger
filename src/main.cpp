@@ -640,6 +640,15 @@ int main(int argc, char* argv[])
             }
         });
 
+    QObject::connect(ui.checkRst, &QCheckBox::toggled, &window, [&](bool checked)
+        {
+            if (hw && checked)
+            {
+                hw->Reset();
+                ui.checkRst->setChecked(false);
+            }
+        });
+
     QObject::connect(ui.btnStep, &QCommandLinkButton::clicked, &window, [&](bool)
         {
             stopExecution();

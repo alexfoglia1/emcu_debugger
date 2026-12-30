@@ -78,6 +78,7 @@ public:
 	bool CpuContinue();
 	bool UartWrite(const QByteArray& data) override;
 	void ToggleBreakpoint(uint32_t address) override;
+    void Reset() override;
 private:
 	QSerialPort* _comPortDbg;
 	QSerialPort* _comPort;
